@@ -30,3 +30,6 @@
 | 2026-12-01 | IMEI is not collected | Android 10+ blocks it for ordinary apps | Decided |
 | 2026-12-01 | Lots board computed on the server (`lot_board`), dates in India time | One place for rules R1, R2, R4, R5 | Built, 16 values checked |
 | 2026-12-01 | Email sign-in needs a real email service before any customer uses it | Supabase's built-in sender allows 2 emails an hour and is for testing only | Open, needs owner |
+| 2026-12-01 | Rules: one condition each; "Flag the lot" runs on the server when a visit syncs; a rule must be tested before it can be turned on, and editing turns it off | Fewer ways to build a wrong rule | Built, 16 checks passed |
+| 2026-12-01 | Rule actions for the phone (show message, require field, bring visit forward) wait for the Android app | They act on the officer's screen | Open |
+| 2026-12-01 | Hold before the Android app until pricing is agreed with the pilot customer | The app is the largest remaining piece | Owner's call |
