@@ -23,9 +23,12 @@ export default function Users() {
   const [cluster, setCluster] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [me, setMe] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const db = supabase();
+    const { data: session } = await db.auth.getSession();
+    setMe(session.session?.user.id ?? null);
     const [c, p, i, t] = await Promise.all([
       db.from('companies').select('id,name,officer_seat_limit,admin_seat_limit').maybeSingle(),
       db.from('profiles').select('id,email,role,status,territory_id,device_id').order('email'),
@@ -99,7 +102,7 @@ export default function Users() {
           <tbody>
             {profiles.map((p) => (
               <tr key={p.id}>
-                <td>{p.email}</td>
+                <td>{p.email}{p.id === me ? ' (you)' : ''}</td>
                 <td>{ROLE_LABEL[p.role] ?? p.role}</td>
                 <td>{place(p.territory_id)}</td>
                 <td>{p.role === 'officer' ? (p.device_id ? 'Linked' : 'Not linked') : ''}</td>
@@ -115,7 +118,7 @@ export default function Users() {
                         if (window.confirm('Move this account to a new phone? The old phone stops working.')) run(() => db.rpc('move_device', { p_user: p.id }));
                       }}><Icon name="phone" size={16} />New phone</button>
                     )}
-                    {p.status !== 'revoked' && p.role !== 'owner' && (
+                    {p.status !== 'revoked' && p.role !== 'owner' && p.id !== me && (
                       <button className="btn ghost" disabled={busy} onClick={() => {
                         if (window.confirm('Revoke this user? They lose access.')) run(() => db.rpc('revoke_user', { p_user: p.id }));
                       }}><Icon name="x" size={16} />Revoke</button>
