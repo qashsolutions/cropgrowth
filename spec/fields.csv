@@ -1,0 +1,90 @@
+id,group,name,type,validation,required,crops
+G01,grower,Grower name,text,,M,all
+G02,grower,Village,text,,M,all
+G03,grower,District,text,,M,all
+G04,grower,State,enum,TN|MH|KA|AP|TS,M,all
+G05,grower,Contact number,text,10 digits,O,all
+G06,grower,Consent recorded,bool,must be true,M,all
+G07,grower,Consent date,date,,Auto,all
+P01,plot,Plot name,text,unique per grower,M,all
+P02,plot,GPS pin,location,taken in the plot,M,all
+P03,plot,Area,number,>0 (acres),M,all
+P04,plot,Soil type,enum,Red|Black|Other,M,all
+P05,plot,Irrigation source,enum,Borewell|Canal|Tank|Rainfed|Other,M,all
+P06,plot,Previous crop,text,,O,all
+P07,plot,Boundary,polygon,>=3 points,O,all
+C01,lot,Season,enum,Kharif|Rabi (admin list),M,all
+C02,lot,Year,int,4 digits,M,all
+C03,lot,Crop,enum,Tomato|Chilli|Okra,M,all
+C04,lot,Hybrid,ref,admin list by crop,M,all
+C05,lot,Female parent lot,ref,admin list by hybrid,M,all
+C06,lot,Male parent lot,ref,admin list by hybrid,M,all
+C07,lot,Female seed issued g,number,>0,M,all
+C08,lot,Male seed issued g,number,>0,M,all
+C09,lot,Contracted area,number,<=P03,M,all
+C10,lot,Expected seed yield kg,number,,O,all
+C11,lot,Lot ID,text,generated,Auto,all
+V01,visit,Visit date and time,datetime,,Auto,all
+V02,visit,GPS check-in,location,compared with P02,Auto,all
+V03,visit,Stage,enum,suggested by R2,M,all
+V04,visit,Stage override reason,text,only if V03 changed,M,all
+V05,visit,Crop condition,enum,Good|Fair|Poor,M,all
+V06,visit,Photo,photo,>=1,M,all
+V07,visit,Pest or disease seen,bool,,O,all
+V08,visit,Pest or disease detail,text,only if V07,O,all
+V09,visit,Irrigation status,enum,Adequate|Stressed|Waterlogged,O,all
+V10,visit,Grower present,bool,,O,all
+V11,visit,Remarks,text,,O,all
+V12,visit,Officer selfie,photo,front camera live,M,all
+N01,nursery,Female sowing date,date,,M,tomato|chilli
+N02,nursery,Male sowing date,date,,M,tomato|chilli
+N03,nursery,Female transplant date,date,>N01,M,tomato|chilli
+N04,nursery,Male transplant date,date,>N02,M,tomato|chilli
+N05,nursery,Female to male ratio,ratio,,M,tomato|chilli
+N06,nursery,Seedling count,int,,O,tomato|chilli
+N07,nursery,Nursery health,enum,Good|Fair|Poor,O,tomato|chilli
+S01,sowing,Female sowing date,date,,M,okra
+S02,sowing,Male sowing date,date,,M,okra
+S03,sowing,Female to male ratio,ratio,,M,okra
+S04,sowing,Germination estimate %,number,0-100,O,okra
+VG01,vegetative,Isolation checked,bool,,M,all
+VG02,vegetative,Nearest same-crop field m,number,,M,all
+VG03,vegetative,Isolation photo,photo,,M,all
+VG04,vegetative,Off-types seen,int,>=0,M,all
+VG05,vegetative,Off-types removed,bool,,M,all
+VG06,vegetative,Stand count,int,,O,all
+VG07,vegetative,Inputs applied,text,,O,all
+VG08,vegetative,Fertile plants removed,bool,genetic male sterile hybrids only,M,chilli
+X01,crossing,Crossing started,bool,,M,all
+X02,crossing,Crossing start date,date,only if X01,M,all
+X03,crossing,Tagging in use,bool,,M,all
+X04,crossing,Sample plants counted,int,default 10,M,all
+X05,crossing,Flowers tagged on sample,int,>=0,M,all
+X06,crossing,Fruits set on sample,int,<=X05,M,all
+X07,crossing,Fruit set %,number,rule R5,Auto,all
+X08,crossing,Labour on the day,int,,O,all
+X09,crossing,Pollen availability,enum,Adequate|Short,O,all
+X10,crossing,Untagged fruit removed,bool,,O,all
+X11,crossing,Crossing end date,date,>X02,O,all
+PH01,preharvest,Final roguing done,bool,,M,all
+PH02,preharvest,Seed yield estimate kg,number,>0,M,all
+PH03,preharvest,Expected first picking,date,,O,all
+H01,harvest,Picking date,date,,M,all
+H02,harvest,Picking number,int,counts up per lot,Auto,all
+H03,harvest,Fruit weight kg,number,>0,M,all
+H04,harvest,Tagged fruit only,bool,,M,all
+H05,harvest,Fruit quality,enum,Good|Fair|Poor,O,all
+R01,receipt,Seed weight received kg,number,>0,M,all
+R02,receipt,Moisture %,number,0-100,M,all
+R03,receipt,Receipt date,date,,M,all
+R04,receipt,Extraction method,enum,Wet with fermentation|Dry,O,all
+R05,receipt,Fermentation hours,number,,O,tomato
+R06,receipt,Received at,enum,Farm|Company point,M,all
+L01,lab,Germination %,number,0-100,M,all
+L02,lab,Genetic purity %,number,0-100,M,all
+L03,lab,Result,enum,Pass|Fail,M,all
+L04,lab,Test date,date,,M,all
+L05,lab,Remarks,text,,O,all
+CN01,note,Category,enum,Pest|Disease|Weather|Labour|Grower issue|Other (admin list),M,all
+CN02,note,Note,text,,M,all
+CN03,note,Photos,photo,any number,O,all

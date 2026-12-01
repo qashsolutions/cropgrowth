@@ -1,0 +1,13 @@
+# Decision log
+
+| Date | Decision | Why | Status |
+|---|---|---|---|
+| 2026-12-01 | Native Android for officers, website for admin | Offline data safety on the phone | Agreed |
+| 2026-12-01 | Managed Postgres with a sync engine | Avoid writing sync by hand | Proposed, untested |
+| 2026-12-01 | Stage-specific visit fields stored as JSON keyed by field ID | New fields need no schema change | Proposed |
+| 2026-12-01 | Plot location is a GPS pin; boundary optional | Works offline, one tap | Agreed |
+| 2026-12-01 | Defaults with admin and per-lot overrides | Timing varies by region, soil, irrigation | Agreed |
+| 2026-12-01 | Pick-list rule builder in version 1; no flow canvas | Fewer ways to build a wrong rule | Agreed |
+| 2026-12-01 | One seat, one person, one phone; selfie at visits | Stop shared logins | Agreed |
+| 2026-12-01 | Selfies reviewed by people, no face matching | No AI at runtime | Agreed |
+| 2026-12-01 | Lot cap per plan | Would remove the gain from sharing | Not decided |

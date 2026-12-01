@@ -1,0 +1,11 @@
+{
+  "note": "Day ranges are starting estimates, not agronomic advice. Admin edits per crop; officer edits per lot.",
+  "visit_interval_days": 7,
+  "sample_plants": 10,
+  "gps_tolerance_m": 50,
+  "crops": {
+    "tomato": {"day0": "N03", "nursery_days": 30, "stages": {"vegetative": [0, 29], "crossing": [30, 70], "preharvest": [71, 84], "harvest": [85, 120]}},
+    "chilli": {"day0": "N03", "nursery_days": 40, "stages": {"vegetative": [0, 39], "crossing": [40, 85], "preharvest": [86, 94], "harvest": [95, 150]}},
+    "okra":   {"day0": "S01", "nursery_days": 0,  "stages": {"vegetative": [0, 39], "crossing": [40, 74], "preharvest": [75, 79], "harvest": [80, 115]}}
+  }
+}
