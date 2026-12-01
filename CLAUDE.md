@@ -28,6 +28,9 @@ Read these before any change. They come from the product spec.
 Built-in default, then admin default per crop, then officer value per lot.
 Log every override with who and when. Units and required flags are admin-only.
 
+## Fixed names
+- Android package: `com.qashsolutions.cropgrowth`. Never change it.
+
 ## Not verified yet
 - Passkeys on Supabase are beta. Keep sign-in behind one interface.
 - Photo sync through the sync engine is untested.
