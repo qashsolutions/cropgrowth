@@ -15,3 +15,8 @@
 | 2026-12-01 | Keep `my_company()` and `my_role()` callable by signed-in users | Access rules need them; they return only the caller's own company and role. The advisor warning is accepted. | Agreed in build |
 | 2026-12-01 | Android package name: `com.qashsolutions.cropgrowth` | Withdrawn the same day: the owner wants a name without qashsolutions. Waiting on a product domain. | On hold |
 | 2026-12-01 | Product domain `cropgrowth.app`; Android package `app.cropgrowth` | Keeps the product separate from qashsolutions; one domain serves the website and passkeys | Agreed, domain purchase pending |
+| 2026-12-01 | Server decides on-site from the plot pin, not the phone | The phone's own claim could be faked | Built and tested |
+| 2026-12-01 | Sharing flag when two visits by one account imply over 120 km/h | Deterministic, tunable per company | Built and tested |
+| 2026-12-01 | Second phone returns "blocked" and raises a flag; phone moves over the yearly cap raise a flag, not a block | Honest users are never stopped in the field | Built and tested |
+| 2026-12-01 | Selfies in their own storage bucket, readable by admin and owner only | Privacy; used for flag review only | Built and tested |
+| 2026-12-01 | Known limit: the device ID is reported by the app | A tampered app could lie. Closing this needs Google Play Integrity checks, later | Open |
