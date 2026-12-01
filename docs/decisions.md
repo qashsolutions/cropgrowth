@@ -28,3 +28,5 @@
 | 2026-12-01 | Superadmin (product owner) creates companies, sets seats and plan, can suspend; listed in `platform_admins`, added by hand in SQL only | Seats are what customers pay for | Built, 17 checks passed |
 | 2026-12-01 | Sign-ins logged with IP address, browser and device ID | Evidence for flag review; not proof of identity | Built; IP capture unverified until a real sign-in |
 | 2026-12-01 | IMEI is not collected | Android 10+ blocks it for ordinary apps | Decided |
+| 2026-12-01 | Lots board computed on the server (`lot_board`), dates in India time | One place for rules R1, R2, R4, R5 | Built, 16 values checked |
+| 2026-12-01 | Email sign-in needs a real email service before any customer uses it | Supabase's built-in sender allows 2 emails an hour and is for testing only | Open, needs owner |

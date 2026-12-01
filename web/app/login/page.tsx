@@ -14,7 +14,9 @@ export default function Login() {
     setBusy(true); setError(null);
     const problem = await sendSignInLink(email);
     setBusy(false);
-    if (problem) setError(problem); else setSent(true);
+    if (!problem) setSent(true);
+    else if (/rate limit/i.test(problem)) setError('Too many emails sent. Try again in an hour.');
+    else setError(problem);
   }
 
   return (
