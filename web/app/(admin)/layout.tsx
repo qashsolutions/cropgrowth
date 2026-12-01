@@ -1,0 +1,63 @@
+'use client';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { Icon } from '@/components/Icon';
+import { currentAccess, signOut, type Access } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
+
+const MENU = [
+  ['/users', 'Users', 'user'], ['/templates', 'Templates', 'list'], ['/hybrids', 'Hybrids', 'leaf'],
+  ['/lots', 'Lots', 'chart'], ['/rules', 'Rules', 'rule'], ['/export', 'Export', 'down'],
+] as const;
+
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const path = usePathname();
+  const [access, setAccess] = useState<Access | 'loading'>('loading');
+
+  useEffect(() => {
+    let live = true;
+    const check = async () => {
+      const a = await currentAccess();
+      if (!live) return;
+      if (!a) router.replace('/login'); else setAccess(a);
+    };
+    check();
+    const { data } = supabase().auth.onAuthStateChange(() => { check(); });
+    return () => { live = false; data.subscription.unsubscribe(); };
+  }, [router]);
+
+  if (access === 'loading' || access === null) return <div className="center"><span className="hint">Loading</span></div>;
+
+  const allowed = ['owner', 'admin', 'manager'].includes(access.role);
+  if (!allowed) {
+    return (
+      <div className="center">
+        <div className="card" style={{ maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 12, padding: 28 }}>
+          <h1>No access</h1>
+          <span className="hint">{access.role === 'officer' ? 'Officers use the phone app.' : 'This email has no invite.'}</span>
+          <span className="hint">Signed in as {access.email}</span>
+          <button className="btn ghost" onClick={async () => { await signOut(); router.replace('/login'); }}><Icon name="out" />Sign out</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="shell">
+      <nav className="side">
+        <div className="brand">Cropgrowth</div>
+        {MENU.map(([href, label, icon]) => (
+          <Link key={href} href={href} className={path === href ? 'on' : ''}><Icon name={icon} size={20} />{label}</Link>
+        ))}
+        <div style={{ flexGrow: 1, minHeight: 16 }} />
+        <span className="hint" style={{ padding: '0 12px' }}>{access.email}</span>
+        <button className="btn ghost" style={{ margin: '8px 12px 0' }} onClick={async () => { await signOut(); router.replace('/login'); }}>
+          <Icon name="out" />Sign out
+        </button>
+      </nav>
+      <main className="main">{children}</main>
+    </div>
+  );
+}

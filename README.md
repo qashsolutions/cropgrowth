@@ -11,7 +11,7 @@ First crops: tomato, chilli, okra.
 | Machine-readable spec | `spec/` | Draft |
 | Database and access rules | `supabase/migrations/` | Applied to the cropgrowth Supabase project (Mumbai) |
 | Android app (Kotlin, Compose) | `android/` | Not started |
-| Admin website | `web/` | Not started |
+| Admin website (Next.js) | `web/` | Sign-in and Users page built; other pages are stubs |
 
 ## Principles
 
