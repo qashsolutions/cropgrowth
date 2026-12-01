@@ -2,7 +2,7 @@
 // Today: email link. Later: passkeys on cropgrowth.app. Callers do not change.
 import { supabase } from './supabase';
 
-export type Access = { email: string; role: string } | null;
+export type Access = { email: string; role: string; superadmin: boolean } | null;
 
 export async function sendSignInLink(email: string) {
   const { error } = await supabase().auth.signInWithOtp({
@@ -17,8 +17,17 @@ export async function currentAccess(): Promise<Access> {
   const { data } = await supabase().auth.getSession();
   const user = data.session?.user;
   if (!user) return null;
-  const { data: role } = await supabase().rpc('accept_invite');
-  return { email: user.email ?? '', role: (role as string) ?? 'none' };
+  const db = supabase();
+  const [{ data: role }, { data: owner }] = await Promise.all([db.rpc('accept_invite'), db.rpc('is_superadmin')]);
+  // One log entry per browser session. Storage can be blocked, so guard it.
+  try {
+    const key = `signin-logged-${user.id}`;
+    if (!window.sessionStorage.getItem(key)) {
+      window.sessionStorage.setItem(key, '1');
+      await db.rpc('log_sign_in', { p_device: 'web' });
+    }
+  } catch { /* logging must never block sign-in */ }
+  return { email: user.email ?? '', role: (role as string) ?? 'none', superadmin: owner === true };
 }
 
 export async function signOut() {

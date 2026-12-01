@@ -30,7 +30,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   if (access === 'loading' || access === null) return <div className="center"><span className="hint">Loading</span></div>;
 
-  const allowed = ['owner', 'admin', 'manager'].includes(access.role);
+  const isAdmin = ['owner', 'admin', 'manager'].includes(access.role);
+  const allowed = isAdmin || access.superadmin;
   if (!allowed) {
     return (
       <div className="center">
@@ -48,7 +49,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div className="shell">
       <nav className="side">
         <div className="brand">Cropgrowth</div>
-        {MENU.map(([href, label, icon]) => (
+        {access.superadmin && (
+          <Link href="/owner" className={path === '/owner' ? 'on' : ''}><Icon name="building" size={20} />Companies</Link>
+        )}
+        {isAdmin && MENU.map(([href, label, icon]) => (
           <Link key={href} href={href} className={path === href ? 'on' : ''}><Icon name={icon} size={20} />{label}</Link>
         ))}
         <div style={{ flexGrow: 1, minHeight: 16 }} />

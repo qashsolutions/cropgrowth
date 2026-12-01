@@ -25,3 +25,6 @@
 | 2026-12-01 | Website uses only the Supabase URL and publishable key, set in Vercel, never in git | No secret key in the browser | Done |
 | 2026-12-01 | Database rebuilt in the owner's Supabase organization (Qash Solutions Inc), project `cropgrowth`, Mumbai | The first project sat in a friend's organization by mistake | Done. All 6 migrations applied; 63 checks passed. The old project must be deleted by its owner. |
 | 2026-12-01 | Vercel Authentication turned off for the `web` project | It blocked everyone outside the Vercel team. Access is controlled by app sign-in and database rules. No data yet. | Done, owner approved |
+| 2026-12-01 | Superadmin (product owner) creates companies, sets seats and plan, can suspend; listed in `platform_admins`, added by hand in SQL only | Seats are what customers pay for | Built, 17 checks passed |
+| 2026-12-01 | Sign-ins logged with IP address, browser and device ID | Evidence for flag review; not proof of identity | Built; IP capture unverified until a real sign-in |
+| 2026-12-01 | IMEI is not collected | Android 10+ blocks it for ordinary apps | Decided |

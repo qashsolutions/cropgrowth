@@ -14,6 +14,9 @@ const PATHS: Record<string, string> = {
   pin: '<path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   alert: '<path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18h.01"/>',
+  building: '<path d="M4 21V5l8-2v18M12 9l8 2v10M2 21h20M7 8h2M7 12h2M7 16h2M15 14h2M15 17h2"/>',
+  flag: '<path d="M5 21V4h12l-2 4 2 4H5"/>',
+  pause: '<path d="M8 5v14M16 5v14"/>',
 };
 
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {
