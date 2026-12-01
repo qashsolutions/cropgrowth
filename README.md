@@ -1,0 +1,25 @@
+# cropgrowth
+
+Hybrid seed production monitoring. Field officers record weekly visits to
+contract growers' plots, offline on Android, from sowing to lab result.
+First crops: tomato, chilli, okra.
+
+## Parts
+
+| Part | Where | Status |
+|---|---|---|
+| Machine-readable spec | `spec/` | Draft |
+| Database and access rules | `supabase/migrations/` | Draft, not yet run against a live database |
+| Android app (Kotlin, Compose) | `android/` | Not started |
+| Admin website | `web/` | Not started |
+
+## Principles
+
+1. Forms are data. Fields, stages and rules live in `spec/` and in database templates.
+2. One module per feature, on a shared core. Feature modules never import each other.
+3. No AI at runtime. Every calculation is a fixed rule.
+4. Changes only add. Never rename or remove a column or API field.
+5. Every record carries a `company_id`. One company never sees another's data.
+
+The human-readable product spec and the screen designs are kept outside this
+repo and are the source of truth. `spec/` is the machine copy and must match.
