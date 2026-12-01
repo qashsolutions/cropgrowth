@@ -20,3 +20,6 @@
 | 2026-12-01 | Second phone returns "blocked" and raises a flag; phone moves over the yearly cap raise a flag, not a block | Honest users are never stopped in the field | Built and tested |
 | 2026-12-01 | Selfies in their own storage bucket, readable by admin and owner only | Privacy; used for flag review only | Built and tested |
 | 2026-12-01 | Known limit: the device ID is reported by the app | A tampered app could lie. Closing this needs Google Play Integrity checks, later | Open |
+| 2026-12-01 | Admin website hosted on Vercel, project `web`, root folder `web/`, auto-deploys from `main` | Owner's choice | Live |
+| 2026-12-01 | Admins sign in by email link until `cropgrowth.app` is live; passkeys replace it behind `web/lib/auth.ts` | Passkeys need the domain | Interim |
+| 2026-12-01 | Website uses only the Supabase URL and publishable key, set in Vercel, never in git | No secret key in the browser | Done |
