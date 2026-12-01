@@ -24,3 +24,4 @@
 | 2026-12-01 | Admins sign in by email link until `cropgrowth.app` is live; passkeys replace it behind `web/lib/auth.ts` | Passkeys need the domain | Interim |
 | 2026-12-01 | Website uses only the Supabase URL and publishable key, set in Vercel, never in git | No secret key in the browser | Done |
 | 2026-12-01 | Database rebuilt in the owner's Supabase organization (Qash Solutions Inc), project `cropgrowth`, Mumbai | The first project sat in a friend's organization by mistake | Done. All 6 migrations applied; 63 checks passed. The old project must be deleted by its owner. |
+| 2026-12-01 | Vercel Authentication turned off for the `web` project | It blocked everyone outside the Vercel team. Access is controlled by app sign-in and database rules. No data yet. | Done, owner approved |
