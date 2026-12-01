@@ -73,3 +73,20 @@ tr:last-child td { border-bottom: 0; }
 .mk-form textarea { height: 110px; padding: 12px; border: 1px solid #8E998B; border-radius: 10px; font: inherit; resize: vertical; }
 .mk-foot { padding: 28px 0; border-top: 1px solid var(--line); color: var(--mut); font-size: 14px; }
 .mk-foot .mk-wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+
+/* ---------- Grouped overview ---------- */
+.tree details { border-top: 1px solid #E6EAE3; }
+.tree > details:first-child { border-top: 0; }
+.tree summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) 70px 70px 80px; gap: 8px; align-items: center; min-height: 44px; padding: 0 14px; font-size: 14px; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree summary:hover { background: var(--soft); }
+.tree .head { display: grid; grid-template-columns: minmax(0, 1fr) 70px 70px 80px; gap: 8px; padding: 10px 14px; font-size: 13px; font-weight: 600; color: var(--mut); border-bottom: 1px solid #E6EAE3; }
+.tree .name { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree .l0 > summary { font-weight: 600; }
+.tree .l1 > summary .name { padding-left: 20px; }
+.tree .l2 > summary .name { padding-left: 40px; }
+.tree .leaf { display: grid; grid-template-columns: minmax(0, 1fr) 70px 70px 80px; gap: 8px; align-items: center; min-height: 44px; padding: 0 14px; border: 0; border-top: 1px solid #E6EAE3; background: none; width: 100%; text-align: left; font-size: 14px; color: var(--ink); }
+.tree .leaf:hover, .tree .leaf.on { background: var(--soft); }
+.tree .leaf .name { padding-left: 60px; }
+.tree .two .leaf .name { padding-left: 20px; }
+.tree .warn { color: var(--warn); font-weight: 600; }

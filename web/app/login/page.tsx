@@ -34,7 +34,7 @@ export default function Login() {
               <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             </label>
             <button className="btn" disabled={busy}><Icon name="mail" />{busy ? 'Sending' : 'Email me a link'}</button>
-            <span className="hint">Admins only. Officers use the phone app.</span>
+            <span className="hint">Officers: record visits in the phone app.</span>
           </>
         )}
         {error && <span className="err"><Icon name="alert" />{error}</span>}

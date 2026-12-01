@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { currentAccess, signOut, type Access } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
+import { AccessContext } from '@/lib/access-context';
 
 const MENU = [
   ['/users', 'Users', 'user'], ['/templates', 'Templates', 'list'], ['/hybrids', 'Hybrids', 'leaf'],
@@ -31,13 +32,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   if (access === 'loading' || access === null) return <div className="center"><span className="hint">Loading</span></div>;
 
   const isAdmin = ['owner', 'admin', 'manager'].includes(access.role);
-  const allowed = isAdmin || access.superadmin;
+  const isOfficer = access.role === 'officer';
+  const allowed = isAdmin || isOfficer || access.superadmin;
+  if (isOfficer && path !== '/lots') { router.replace('/lots'); return <div className="center"><span className="hint">Loading</span></div>; }
   if (!allowed) {
     return (
       <div className="center">
         <div className="card" style={{ maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 12, padding: 28 }}>
           <h1>No access</h1>
-          <span className="hint">{access.role === 'officer' ? 'Officers use the phone app.' : 'This email has no invite.'}</span>
+          <span className="hint">This email has no invite.</span>
           <span className="hint">Signed in as {access.email}</span>
           <button className="btn ghost" onClick={async () => { await signOut(); router.replace('/login'); }}><Icon name="out" />Sign out</button>
         </div>
@@ -52,6 +55,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {access.superadmin && (
           <Link href="/owner" className={path === '/owner' ? 'on' : ''}><Icon name="building" size={20} />Companies</Link>
         )}
+        {isOfficer && <Link href="/lots" className={path === '/lots' ? 'on' : ''}><Icon name="chart" size={20} />My lots</Link>}
         {isAdmin && MENU.map(([href, label, icon]) => (
           <Link key={href} href={href} className={path === href ? 'on' : ''}><Icon name={icon} size={20} />{label}</Link>
         ))}
@@ -61,7 +65,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <Icon name="out" />Sign out
         </button>
       </nav>
-      <main className="main">{children}</main>
+      <main className="main"><AccessContext.Provider value={access}>{children}</AccessContext.Provider></main>
     </div>
   );
 }

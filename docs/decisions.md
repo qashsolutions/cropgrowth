@@ -37,3 +37,5 @@
 | 2026-12-01 | Phone screens on the website are the design files exported as static HTML with sample data | The Android app is not built yet; the page says so | Done |
 | 2026-12-01 | Pilot requests are stored in the database; only the product owner can read them | No public email address needed | Built, tested |
 | 2026-12-01 | Company settings page: name, area unit (locked once plots exist), selfie setting, plan, recent sign-ins | Owner asked | Built, 10 checks passed |
+| 2026-12-01 | Lots page is grouped: admins see State, then Officer, then Crop, then Stage; officers see only their own lots by Crop, then Stage | Owner asked. Admins manage by territory, officers by their own work | Built. `lot_overview()` tested for admin and two officers; page not yet used by a person |
+| 2026-12-01 | Officers can sign in to the website, read-only, with one page: My lots | Needed for the officer view on a laptop or tablet. Visits are still recorded only in the phone app | Built. Row-level security limits the rows, not the page |
