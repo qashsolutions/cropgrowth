@@ -1,0 +1,46 @@
+# Secrets and local settings: never commit
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+keystore.properties
+local.properties
+google-services.json
+service-account*.json
+*.pem
+*.p12
+*.key
+supabase/.temp/
+supabase/.branches/
+
+# Android
+android/.gradle/
+android/build/
+android/*/build/
+android/.idea/
+android/captures/
+*.apk
+*.aab
+*.iml
+.gradle/
+.kotlin/
+
+# Web
+node_modules/
+web/.next/
+web/dist/
+web/out/
+.vercel/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

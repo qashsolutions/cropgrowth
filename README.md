@@ -23,3 +23,9 @@ First crops: tomato, chilli, okra.
 
 The human-readable product spec and the screen designs are kept outside this
 repo and are the source of truth. `spec/` is the machine copy and must match.
+
+## Secrets
+
+- Real values live only in `.env`, which git ignores. `.env.example` lists the names.
+- `scripts/check_secrets.sh` fails if a secret file or key-like value is tracked.
+  It runs on every push. Run it yourself before pushing.
