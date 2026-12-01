@@ -14,3 +14,4 @@
 | 2026-12-01 | Database: Supabase project `cropgrowth`, Mumbai (ap-south-1) | Close to users in India | Done |
 | 2026-12-01 | Keep `my_company()` and `my_role()` callable by signed-in users | Access rules need them; they return only the caller's own company and role. The advisor warning is accepted. | Agreed in build |
 | 2026-12-01 | Android package name: `com.qashsolutions.cropgrowth` | Withdrawn the same day: the owner wants a name without qashsolutions. Waiting on a product domain. | On hold |
+| 2026-12-01 | Product domain `cropgrowth.app`; Android package `app.cropgrowth` | Keeps the product separate from qashsolutions; one domain serves the website and passkeys | Agreed, domain purchase pending |

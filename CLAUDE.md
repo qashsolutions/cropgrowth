@@ -29,7 +29,8 @@ Built-in default, then admin default per crop, then officer value per lot.
 Log every override with who and when. Units and required flags are admin-only.
 
 ## Fixed names
-- Android package: not decided yet. Do not create the Android project until it is. Once published it can never change.
+- Android package: `app.cropgrowth`. Once published it can never change.
+- Product domain: `cropgrowth.app` (admin website and passkeys). Confirm it is bought before building sign-in.
 
 ## Not verified yet
 - Passkeys on Supabase are beta. Keep sign-in behind one interface.
