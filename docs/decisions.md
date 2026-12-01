@@ -11,7 +11,7 @@
 | 2026-12-01 | One seat, one person, one phone; selfie at visits | Stop shared logins | Agreed |
 | 2026-12-01 | Selfies reviewed by people, no face matching | No AI at runtime | Agreed |
 | 2026-12-01 | Lot cap per plan | Would remove the gain from sharing | Not decided |
-| 2026-12-01 | Database: Supabase project `cropgrowth`, Mumbai (ap-south-1) | Close to users in India | Done |
+| 2026-12-01 | Database: Supabase project `cropgrowth`, Mumbai (ap-south-1) | Close to users in India | Superseded: first created in the wrong organization (Nireekshanam) |
 | 2026-12-01 | Keep `my_company()` and `my_role()` callable by signed-in users | Access rules need them; they return only the caller's own company and role. The advisor warning is accepted. | Agreed in build |
 | 2026-12-01 | Android package name: `com.qashsolutions.cropgrowth` | Withdrawn the same day: the owner wants a name without qashsolutions. Waiting on a product domain. | On hold |
 | 2026-12-01 | Product domain `cropgrowth.app`; Android package `app.cropgrowth` | Keeps the product separate from qashsolutions; one domain serves the website and passkeys | Agreed, domain purchase pending |
@@ -23,3 +23,4 @@
 | 2026-12-01 | Admin website hosted on Vercel, project `web`, root folder `web/`, auto-deploys from `main` | Owner's choice | Live |
 | 2026-12-01 | Admins sign in by email link until `cropgrowth.app` is live; passkeys replace it behind `web/lib/auth.ts` | Passkeys need the domain | Interim |
 | 2026-12-01 | Website uses only the Supabase URL and publishable key, set in Vercel, never in git | No secret key in the browser | Done |
+| 2026-12-01 | Database rebuilt in the owner's Supabase organization (Qash Solutions Inc), project `cropgrowth`, Mumbai | The first project sat in a friend's organization by mistake | Done. All 6 migrations applied; 63 checks passed. The old project must be deleted by its owner. |
