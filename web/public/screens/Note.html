@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Custom note (sample screen)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:#14201A}a:hover{color:#1F6B3A}
+label{font-size:14px;font-weight:600}
+input,select,textarea{height:48px;box-sizing:border-box;width:100%;padding:0 12px;border:1px solid #8E998B;border-radius:10px;background:#FFFFFF;font:inherit;font-size:16px;color:#14201A}
+button{font-family:inherit}
+</style>
+</head>
+<body>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F6F1; color: #14201A; display: flex; flex-direction: column">
+<div style="padding: 12px 20px 8px; display: flex; flex-direction: column; gap: 6px">
+<a href="#" style="min-height: 44px; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M15 18l-6-6 6-6"/></svg>Visit</a>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600">Add note</h1>
+<div style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; color: #3F4A41"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>R. Selvam · Plot 1 · 1 Dec</span></div>
+</div>
+<div style="flex-grow: 1; padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="n1">Category</label><select id="n1"><option>Weather</option><option>Pest</option><option>Disease</option><option>Labour</option><option>Grower issue</option><option>Other</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="n2">Note</label><textarea id="n2" style="height: 160px; padding: 12px; line-height: 1.45">Heavy rain on 28 and 29 Nov. Crossing stopped two days.</textarea></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 600">Photos <span style="font-weight: 400; color: #3F4A41">· optional</span></span><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="height: 96px; border-radius: 10px; background: #C9D3C5; display: flex; align-items: center; justify-content: center; font-size: 13px">Photo 1</div>
+<div style="height: 96px; border-radius: 10px; background: #C9D3C5; display: flex; align-items: center; justify-content: center; font-size: 13px">Photo 2</div>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 4px; flex-direction: column; height: 96px; border: 1px dashed #5D6A5B; border-radius: 10px; background: #FFFFFF; color: #14201A; font-size: 14px; font-weight: 500"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Add</button>
+</div></div>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; border: 0; border-radius: 12px; background: #1F6B3A; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M5 12l5 5 9-10"/></svg>Save note</button>
+</div>
+
+</div>
+</body>
+</html>

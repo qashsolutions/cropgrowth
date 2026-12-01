@@ -17,6 +17,12 @@ const PATHS: Record<string, string> = {
   building: '<path d="M4 21V5l8-2v18M12 9l8 2v10M2 21h20M7 8h2M7 12h2M7 16h2M15 14h2M15 17h2"/>',
   flag: '<path d="M5 21V4h12l-2 4 2 4H5"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>',
+  cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  sync: '<path d="M20 4v5h-5M4 20v-5h5"/><path d="M19 9a8 8 0 00-14-2M5 15a8 8 0 0014 2"/>',
+  code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
 };
 
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {

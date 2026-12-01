@@ -8,7 +8,7 @@ import { supabase } from '@/lib/supabase';
 
 const MENU = [
   ['/users', 'Users', 'user'], ['/templates', 'Templates', 'list'], ['/hybrids', 'Hybrids', 'leaf'],
-  ['/lots', 'Lots', 'chart'], ['/rules', 'Rules', 'rule'], ['/export', 'Export', 'down'],
+  ['/lots', 'Lots', 'chart'], ['/rules', 'Rules', 'rule'], ['/export', 'Export', 'down'], ['/settings', 'Settings', 'gear'],
 ] as const;
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -48,7 +48,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   return (
     <div className="shell">
       <nav className="side">
-        <div className="brand">Cropgrowth</div>
+        <Link href="/" className="brand" style={{ minHeight: 0, textDecoration: 'none' }}>Cropgrowth</Link>
         {access.superadmin && (
           <Link href="/owner" className={path === '/owner' ? 'on' : ''}><Icon name="building" size={20} />Companies</Link>
         )}

@@ -7,6 +7,7 @@ type Company = {
   id: string; name: string; plan: string; officer_seat_limit: number; admin_seat_limit: number; suspended: boolean;
   officers_used: number; admins_used: number; open_flags: number; active_lots: number;
 };
+type Pilot = { id: string; name: string; company: string; email: string; officers: number | null; message: string | null; created_at: string };
 type Flag = { id: string; company: string; kind: string; message: string; created_at: string; resolved: boolean };
 
 const PLANS = ['pilot', 'starter', 'growth', 'enterprise'];
@@ -15,6 +16,7 @@ const KIND: Record<string, string> = { sharing: 'Sharing', off_site: 'Off site',
 export default function Owner() {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [flags, setFlags] = useState<Flag[]>([]);
+  const [pilots, setPilots] = useState<Pilot[]>([]);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [officers, setOfficers] = useState(10);
@@ -25,10 +27,10 @@ export default function Owner() {
 
   const load = useCallback(async () => {
     const db = supabase();
-    const [c, f] = await Promise.all([db.rpc('sa_companies'), db.rpc('sa_flags')]);
-    const problem = c.error ?? f.error;
+    const [c, f, r] = await Promise.all([db.rpc('sa_companies'), db.rpc('sa_flags'), db.rpc('sa_pilot_requests')]);
+    const problem = c.error ?? f.error ?? r.error;
     if (problem) { setError(problem.message); return; }
-    setCompanies((c.data as Company[]) ?? []); setFlags((f.data as Flag[]) ?? []);
+    setCompanies((c.data as Company[]) ?? []); setFlags((f.data as Flag[]) ?? []); setPilots((r.data as Pilot[]) ?? []);
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -119,6 +121,22 @@ export default function Owner() {
         </table>
       </div>
       <span className="hint">Seats count people plus open invites.</span>
+
+      <h2><Icon name="mail" size={16} />Pilot requests from the website</h2>
+      <div className="tablebox">
+        <table>
+          <thead><tr><th>When</th><th>Name</th><th>Company</th><th>Email</th><th>Officers</th><th>Note</th></tr></thead>
+          <tbody>
+            {pilots.map((x) => (
+              <tr key={x.id}>
+                <td>{new Date(x.created_at).toLocaleString()}</td><td>{x.name}</td><td>{x.company}</td>
+                <td>{x.email}</td><td>{x.officers ?? ''}</td><td style={{ whiteSpace: 'normal' }}>{x.message ?? ''}</td>
+              </tr>
+            ))}
+            {pilots.length === 0 && <tr><td colSpan={6} className="hint">No requests yet.</td></tr>}
+          </tbody>
+        </table>
+      </div>
 
       <h2><Icon name="flag" size={16} />Flags, newest first</h2>
       <div className="tablebox">

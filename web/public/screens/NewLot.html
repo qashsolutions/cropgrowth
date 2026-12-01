@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>New lot (sample screen)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:#14201A}a:hover{color:#1F6B3A}
+label{font-size:14px;font-weight:600}
+input,select,textarea{height:48px;box-sizing:border-box;width:100%;padding:0 12px;border:1px solid #8E998B;border-radius:10px;background:#FFFFFF;font:inherit;font-size:16px;color:#14201A}
+button{font-family:inherit}
+</style>
+</head>
+<body>
+<div style="width: 390px; height: 1640px; box-sizing: border-box; background: #F4F6F1; color: #14201A; display: flex; flex-direction: column">
+<div style="padding: 12px 20px 8px; display: flex; flex-direction: column; gap: 6px">
+<a href="#" style="min-height: 44px; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"/></svg>Cancel</a>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600">New lot</h1>
+<div style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; color: #3F4A41"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z"/><path d="M9 4v14M15 6v14"/></svg><span>S. Murugan · Plot 1 · 1.5 acres</span></div>
+</div>
+<div style="flex-grow: 1; padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="c1">Season</label><select id="c1"><option>Rabi</option><option>Kharif</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="c2">Year</label><input id="c2" type="text" inputmode="numeric" value="2026"></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="c3">Crop</label><select id="c3"><option>Tomato</option><option>Chilli</option><option>Okra</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="c4">Hybrid</label><select id="c4"><option>T-101</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="c5">Female lot</label><select id="c5"><option>F-26-014</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="c6">Male lot</label><select id="c6"><option>M-26-009</option></select></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="c7">Female seed, g</label><input id="c7" type="text" inputmode="decimal" value=""></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="c8">Male seed, g</label><input id="c8" type="text" inputmode="decimal" value=""></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="c9">Area, acres</label><input id="c9" type="text" inputmode="decimal" value="1.5"></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="c10">Yield goal, kg</label><input id="c10" type="text" inputmode="decimal" value=""></div>
+</div>
+<div style="font-size: 13px; color: #3F4A41">Yield goal is optional.</div>
+<h2 style="margin: 6px 0 0; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #3F4A41"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Stage days</h2>
+<div style="padding: 14px 16px; background: #FFFFFF; border: 1px solid #D9DED6; border-radius: 12px; display: flex; flex-direction: column; gap: 12px"><div style="font-size: 13px; color: #3F4A41">Tomato defaults. Days after transplant.</div><div style="font-size: 13px; color: #3F4A41">Change if this plot differs.</div><div style="display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; align-items: center"><span style="font-size: 13px; color: #3F4A41">Stage</span><span style="font-size: 13px; color: #3F4A41">From</span><span style="font-size: 13px; color: #3F4A41">To</span><span style="font-size: 15px; font-weight: 500">Vegetative</span><input type="text" inputmode="numeric" value="0" aria-label="Vegetative from day"><input type="text" inputmode="numeric" value="29" aria-label="Vegetative to day"><span style="font-size: 15px; font-weight: 500">Crossing</span><input type="text" inputmode="numeric" value="30" aria-label="Crossing from day"><input type="text" inputmode="numeric" value="70" aria-label="Crossing to day"><span style="font-size: 15px; font-weight: 500">Pre-harvest</span><input type="text" inputmode="numeric" value="71" aria-label="Pre-harvest from day"><input type="text" inputmode="numeric" value="84" aria-label="Pre-harvest to day"><span style="font-size: 15px; font-weight: 500">Harvest</span><input type="text" inputmode="numeric" value="85" aria-label="Harvest from day"><input type="text" inputmode="numeric" value="120" aria-label="Harvest to day"></div><button type="button" style="min-height: 44px; align-self: flex-start; display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: #14201A; font-size: 14px; font-weight: 500"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M20 4v5h-5M4 20v-5h5"/><path d="M19 9a8 8 0 00-14-2M5 15a8 8 0 0014 2"/></svg>Reset</button></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="s1">Sample plants</label><input id="s1" type="text" inputmode="numeric" value="10"></div>
+<div style="font-size: 13px; color: #3F4A41">Default is 10.</div>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; border: 0; border-radius: 12px; background: #1F6B3A; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M5 12l5 5 9-10"/></svg>Create lot</button>
+</div>
+
+</div>
+</body>
+</html>

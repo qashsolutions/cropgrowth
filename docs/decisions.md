@@ -33,3 +33,7 @@
 | 2026-12-01 | Rules: one condition each; "Flag the lot" runs on the server when a visit syncs; a rule must be tested before it can be turned on, and editing turns it off | Fewer ways to build a wrong rule | Built, 16 checks passed |
 | 2026-12-01 | Rule actions for the phone (show message, require field, bring visit forward) wait for the Android app | They act on the officer's screen | Open |
 | 2026-12-01 | Hold before the Android app until pricing is agreed with the pilot customer | The app is the largest remaining piece | Owner's call |
+| 2026-12-01 | Public website at `/`: benefits, four-step flow with phone screens, features by role, pricing, API (marked coming soon), pilot request form | Owner asked for it ahead of the pricing talk | Built. Prices and the founders offer are the owner's draft figures, not yet agreed with a customer |
+| 2026-12-01 | Phone screens on the website are the design files exported as static HTML with sample data | The Android app is not built yet; the page says so | Done |
+| 2026-12-01 | Pilot requests are stored in the database; only the product owner can read them | No public email address needed | Built, tested |
+| 2026-12-01 | Company settings page: name, area unit (locked once plots exist), selfie setting, plan, recent sign-ins | Owner asked | Built, 10 checks passed |

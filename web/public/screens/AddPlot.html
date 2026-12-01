@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Add plot (sample screen)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:#14201A}a:hover{color:#1F6B3A}
+label{font-size:14px;font-weight:600}
+input,select,textarea{height:48px;box-sizing:border-box;width:100%;padding:0 12px;border:1px solid #8E998B;border-radius:10px;background:#FFFFFF;font:inherit;font-size:16px;color:#14201A}
+button{font-family:inherit}
+</style>
+</head>
+<body>
+<div style="width: 390px; height: 1000px; box-sizing: border-box; background: #F4F6F1; color: #14201A; display: flex; flex-direction: column">
+<div style="padding: 12px 20px 8px; display: flex; flex-direction: column; gap: 6px">
+<a href="#" style="min-height: 44px; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M6 6l12 12M18 6L6 18"/></svg>Cancel</a>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600">Add plot</h1>
+<div style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 400; color: #3F4A41"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>S. Murugan</span></div>
+</div>
+<div style="flex-grow: 1; padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="p1">Plot name</label><input id="p1" type="text" value="Plot 3"></div>
+<div style="padding: 14px 16px; background: #FFFFFF; border: 1px solid #D9DED6; border-radius: 12px; display: flex; flex-direction: column; gap: 10px"><span style="font-size: 14px; font-weight: 600">Location</span><div style="font-size: 13px; color: #3F4A41">Stand in the plot. Then tap.</div><button type="button" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border: 0; border-radius: 12px; background: #1F6B3A; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Mark plot here</button><div style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #1F6B3A"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M5 12l5 5 9-10"/></svg><span>Pin saved. GPS within 6 m.</span></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><button type="button" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 1px solid #8E998B; border-radius: 12px; background: #FFFFFF; color: #14201A; font-size: 15px; font-weight: 500; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z"/><path d="M9 4v14M15 6v14"/></svg>Walk the edge</button><div style="font-size: 13px; color: #3F4A41">Optional. Saves the plot shape.</div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="p3">Area, acres</label><input id="p3" type="text" inputmode="decimal" value="1.2"></div>
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px">
+<legend style="padding: 0; font-size: 14px; font-weight: 600">Soil</legend>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<button type="button" aria-pressed="true" style="display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; border: 2px solid #1F6B3A; border-radius: 10px; background: #1F6B3A; color: #FFFFFF; font-size: 15px; font-weight: 600"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M5 12l5 5 9-10"/></svg>Red</button>
+<button type="button" aria-pressed="false" style="min-height: 48px; border: 1px solid #8E998B; border-radius: 10px; background: #FFFFFF; color: #14201A; font-size: 15px">Black</button>
+<button type="button" aria-pressed="false" style="min-height: 48px; border: 1px solid #8E998B; border-radius: 10px; background: #FFFFFF; color: #14201A; font-size: 15px">Other</button>
+</div>
+</fieldset>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="p5">Water source</label><select id="p5"><option>Borewell</option><option>Canal</option><option>Tank</option><option>Rainfed</option><option>Other</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="p6">Last crop <span style="font-weight: 400; color: #3F4A41">· optional</span></label><input id="p6" type="text" value=""></div>
+<button type="button" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; border: 0; border-radius: 12px; background: #1F6B3A; color: #FFFFFF; font-size: 17px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0"><path d="M5 12l5 5 9-10"/></svg>Save plot</button>
+</div>
+
+</div>
+</body>
+</html>

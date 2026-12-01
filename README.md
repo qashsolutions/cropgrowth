@@ -11,7 +11,7 @@ First crops: tomato, chilli, okra.
 | Machine-readable spec | `spec/` | Draft |
 | Database and access rules | `supabase/migrations/` | Applied to the cropgrowth Supabase project (Qash Solutions Inc, Mumbai) |
 | Android app (Kotlin, Compose) | `android/` | Not started |
-| Admin website (Next.js) | `web/` | Live on Vercel. Sign-in, Users, Templates, Hybrids and the owner Companies page, Lots, Rules and Export built |
+| Public website and admin site (Next.js) | `web/` | Live on Vercel. Public home page, sign-in, Users, Templates, Hybrids, Lots, Rules, Export, Settings and the owner Companies page |
 
 ## Principles
 

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 
-export const metadata: Metadata = { title: 'Cropgrowth admin', description: 'Seed production monitoring' };
+export const metadata: Metadata = { title: 'Cropgrowth: seed production monitoring', description: 'Weekly visit records for hybrid seed plots, from sowing to lab result.' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
