@@ -1,4 +1,4 @@
--- cropgrowth: initial schema (draft, not yet run against a live database)
+-- cropgrowth: initial schema (applied 2026-12-01)
 -- Rules: every table has company_id; IDs are UUIDs made on the phone;
 -- changes are additive only; row-level security on every table.
 

@@ -11,3 +11,5 @@
 | 2026-12-01 | One seat, one person, one phone; selfie at visits | Stop shared logins | Agreed |
 | 2026-12-01 | Selfies reviewed by people, no face matching | No AI at runtime | Agreed |
 | 2026-12-01 | Lot cap per plan | Would remove the gain from sharing | Not decided |
+| 2026-12-01 | Database: Supabase project `cropgrowth`, Mumbai (ap-south-1) | Close to users in India | Done |
+| 2026-12-01 | Keep `my_company()` and `my_role()` callable by signed-in users | Access rules need them; they return only the caller's own company and role. The advisor warning is accepted. | Agreed in build |
