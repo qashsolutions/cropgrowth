@@ -84,7 +84,7 @@ export default function Home() {
               <a href="#pilot" className="btn"><Icon name="mail" />Request a pilot</a>
               <a href="#how" className="btn ghost"><Icon name="phone" />See how it works</a>
             </div>
-            <span className="hint">Built for tomato, chilli and okra seed. Pilot places are open.</span>
+            <span className="hint">Built for vegetable crops. We start with Tomato, Chilli and Okra.</span>
           </div>
           <Phone screen="Main" label="This week’s visits" large />
         </div>
