@@ -41,3 +41,4 @@
 | 2026-12-01 | Officers can sign in to the website, read-only, with one page: My lots | Needed for the officer view on a laptop or tablet. Visits are still recorded only in the phone app | Built. Row-level security limits the rows, not the page |
 | 2026-12-01 | Public page marks phone-only features "With the Android app"; hero says pilot places are open, not "now in pilot" | The app is not built and no pilot has started; the page must not claim otherwise | Done |
 | 2026-12-01 | Public page says "For owners", not "owners and managers" | The manager role is built but switched off | Done |
+| 2026-12-01 | Founders plan: first 10 companies get 50% off the Growth plan | Owner's call | On the public page. The 4-year term is kept from the earlier wording; owner to confirm. Not yet agreed with a customer |
