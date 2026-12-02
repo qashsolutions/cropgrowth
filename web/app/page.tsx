@@ -47,9 +47,9 @@ const TRUST = [
 ] as const;
 
 const PLANS = [
+  { name: 'Seasonal', price: '₹5,000', per: 'a season', note: 'Try one season after your trial', points: ['One season: kharif or rabi', 'Starts after the 30-day trial', 'All features'] },
   { name: 'Starter', price: '₹1,08,000', per: 'a year', note: '₹9,000 a month, billed yearly', points: ['1 admin', 'Up to 10 field officers', 'All features'] },
   { name: 'Growth', price: '₹3,00,000', per: 'a year', note: 'For larger teams', points: ['2 admins', 'Up to 50 field officers', 'All features'] },
-  { name: 'Enterprise', price: 'Let’s talk', per: '', note: 'More than 50 officers', points: ['Admins as needed', 'Seats to fit your team', 'All features'] },
 ];
 
 const API = [
@@ -160,7 +160,7 @@ export default function Home() {
 
         <section className="mk-sec alt" id="pricing" aria-labelledby="price-h">
           <div className="mk-wrap">
-            <h2 className="big" id="price-h">Simple yearly pricing.</h2>
+            <h2 className="big" id="price-h">Simple pricing.</h2>
             <p className="mk-lead" style={{ marginBottom: 28 }}>Pay by team size. Every plan has every feature. Every plan starts with a 30-day trial.</p>
             <div className="mk-grid">
               {PLANS.map((p) => (
@@ -178,7 +178,7 @@ export default function Home() {
               <h3>Founders plan</h3>
               <p>The first 10 companies get 50% off the Growth plan. It needs a 4-year plan. New features during your term are included.</p>
             </div>
-            <p className="hint" style={{ marginTop: 12 }}>After the trial, you pay for the year up front. Prices are in Indian rupees. Taxes are extra.</p>
+            <p className="hint" style={{ marginTop: 12 }}>After the trial, you pay up front, for a season or a year. Prices are in Indian rupees. Taxes are extra.</p>
           </div>
         </section>
 

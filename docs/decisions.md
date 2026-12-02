@@ -43,3 +43,5 @@
 | 2026-12-01 | Public page says "For owners", not "owners and managers" | The manager role is built but switched off | Done |
 | 2026-12-01 | Founders plan: first 10 companies get 50% off the Growth plan | Owner's call | On the public page. The 4-year term is kept from the earlier wording; owner to confirm. Not yet agreed with a customer |
 | 2026-12-01 | Every plan has a 30-day trial; the full year is paid up front when the trial ends | Owner's call | On the public page only. Nothing in the product tracks or enforces the trial yet |
+| 2026-12-01 | Public pricing: Enterprise plan removed; Seasonal plan added at Rs 5,000 for one season, after the 30-day trial | Owner's call. Lets a company see a full crop cycle before a yearly plan | On the public page only. Seat limits for Seasonal not set. The `enterprise` plan value stays in the database (additive-only rule) |
+| 2026-12-01 | Stay on the free Supabase and Vercel plans for now | Owner's call, to keep costs near zero | Known limits: Vercel's free plan is for non-commercial use; free Supabase pauses after a week idle and has no backups |
