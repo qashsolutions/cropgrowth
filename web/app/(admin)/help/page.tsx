@@ -18,7 +18,7 @@ export default function HelpAdmin() {
 
   const load = useCallback(async () => {
     const { data, error: e } = await supabase().rpc('sa_faqs');
-    if (e) setError(e.message); else setFaqs((data as Faq[]) ?? []);
+    if (e) setError(e.message); else setFaqs(((data as Faq[]) ?? []).sort((x, y) => x.sort - y.sort));
     setLoaded(true);
   }, []);
   useEffect(() => { if (access?.superadmin) load(); }, [access, load]);
@@ -94,7 +94,7 @@ export default function HelpAdmin() {
           </tbody>
         </table>
       </div>
-      <span className="hint">Hide a question to take it off the site.</span>
+      <span className="hint">Lower order shows first. A section sits with its first question.</span>
     </>
   );
 }

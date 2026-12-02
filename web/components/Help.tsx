@@ -47,7 +47,7 @@ export function Help() {
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    supabase().from('faqs').select('id, section, question, answer, sort').order('section').order('sort')
+    supabase().from('faqs').select('id, section, question, answer, sort').order('sort').order('question')
       .then(({ data, error }) => {
         if (error) { setState('failed'); return; }
         setFaqs((data as Faq[]) ?? []); setState('ready');
