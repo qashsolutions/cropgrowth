@@ -35,7 +35,7 @@ fun NewLotScreen(store: Store, plotId: String, onBack: () -> Unit, onDone: (Stri
         mapOf("C02" to LotInfo.today().year.toString(), "C09" to plot?.get("P03").orEmpty()), "Start lot", onBack = onBack,
         context = mapOf("P03" to plot?.get("P03").orEmpty()),
         choices = { v ->
-            val crop = v["C03"].orEmpty().lowercase()
+            val crop = Templates.cropKey(v["C03"].orEmpty())
             val parents = store.list(Kind.PARENT_LOT, v["C04"].orEmpty().ifBlank { "none" })
             mapOf(
                 "C04" to hybrids.filter { it["crop"] == crop }.map { it.id to it["name"] },
@@ -44,14 +44,18 @@ fun NewLotScreen(store: Store, plotId: String, onBack: () -> Unit, onDone: (Stri
             )
         },
         extra = { values, set, _ ->
-            DateField(if (values["C03"] == "Okra") "Sowing date · optional" else "Transplant date · optional", values["day0"].orEmpty(), null) { set("day0", it) }
+            DateField(if (Templates.firstStage(Templates.cropKey(values["C03"].orEmpty())) == "sowing") "Sowing date · optional" else "Transplant date · optional", values["day0"].orEmpty(), null) { set("day0", it) }
             Hint("Stage days start from this date. You can add it later.")
             if (hybrids.isEmpty()) Hint("No hybrids yet. Sync, or ask your admin.")
         }) { values ->
-        val crop = values["C03"].orEmpty().lowercase()
+        val crop = Templates.cropKey(values["C03"].orEmpty())
         val id = store.newId()
-        // C11 Lot ID: crop letter, year, and a short piece of the record id. Unique enough to read aloud.
-        val code = "${crop.take(1).uppercase()}${values["C02"].orEmpty().takeLast(2)}-${id.take(4).uppercase()}"
+        // C11 Lot ID (rule R11): built from the company's codes when all are present, else the short form.
+        val year = values["C02"].orEmpty()
+        val farmNumber = store.list(Kind.PLOT, plot?.parentId).indexOfFirst { it.id == plotId } + 1
+        val code = Rules.lotId(Templates.SEASON_CODE[values["C01"]], year, Templates.CROP_CODE[crop], store.get(values["C04"].orEmpty())?.get("code").orEmpty(),
+            grower?.get("G17")?.let(store::get)?.get("O01").orEmpty(), grower?.get("G08").orEmpty(), farmNumber)
+            ?: Rules.shortLotId(crop, year, id)
         store.put(Kind.LOT, id, plotId, values + mapOf("C03" to crop, "C11" to code, "status" to "active", "sample_plants" to Templates.samplePlants.toString()))
         onDone(id)
     }
@@ -89,7 +93,7 @@ fun LotDetailScreen(
             if (!lot.synced) IconLine(AppIcons.Sync, "Not synced yet")
         }
         if (day == null) {
-            DateField(if (crop == "okra") "Sowing date" else "Transplant date", "", null) {
+            DateField(if (Templates.firstStage(crop) == "sowing") "Sowing date" else "Transplant date", "", null) {
                 val extra = if (lot.synced) mapOf("day0" to it, "day0_push" to "1") else mapOf("day0" to it)
                 store.put(Kind.LOT, lot.id, lot.parentId, lot.values + extra, synced = lot.synced)
             }

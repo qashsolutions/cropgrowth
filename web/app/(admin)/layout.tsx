@@ -8,7 +8,8 @@ import { supabase } from '@/lib/supabase';
 import { AccessContext } from '@/lib/access-context';
 
 const MENU = [
-  ['/users', 'Users', 'user'], ['/templates', 'Templates', 'list'], ['/hybrids', 'Hybrids', 'leaf'],
+  ['/users', 'Users', 'user'],
+  ['/organisers', 'Organisers', 'pin'], ['/templates', 'Templates', 'list'], ['/hybrids', 'Hybrids', 'leaf'],
   ['/lots', 'Lots', 'chart'], ['/rules', 'Rules', 'rule'], ['/export', 'Export', 'down'], ['/settings', 'Settings', 'gear'],
 ] as const;
 

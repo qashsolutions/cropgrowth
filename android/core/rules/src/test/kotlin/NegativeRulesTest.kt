@@ -55,6 +55,25 @@ class NegativeRulesTest {
         assertTrue(Rules.validate(grower, g + ("G01" to "<script>alert(1)</script>")).isEmpty())
     }
 
+    @Test fun codes_and_email() {
+        val org = Fields.group("organiser")
+        val o = mapOf("O01" to "015", "O02" to "Ravi", "O06" to "Gobi", "O10" to "Erode", "O11" to "TN")
+        assertTrue(Rules.validate(org, o).isEmpty())
+        for (v in listOf("15", "0150", "01a", "o15", " 15")) assertTrue("O01" in Rules.validate(org, o + ("O01" to v)), "O01 accepted '$v'")
+        for (v in listOf("5600", "56000a", "5600011")) assertTrue("O12" in Rules.validate(org, o + ("O12" to v)), "O12 accepted '$v'")
+        for (v in listOf("a@b", "a b@c.d", "@b.co", "plain")) assertTrue("O14" in Rules.validate(org, o + ("O14" to v)), "O14 accepted '$v'")
+        assertTrue(Rules.validate(org, o + mapOf("O12" to "638452", "O13" to "9876543210", "O14" to "ravi@example.com")).isEmpty())
+        val grower = Fields.get("G08")
+        for (v in listOf("ts0042", "TS-042", "TS00421", "TS004")) assertTrue("G08" in Rules.validate(grower, mapOf("G08" to v)), "G08 accepted '$v'")
+        assertTrue(Rules.validate(grower, mapOf("G08" to "TS0042")).isEmpty())
+    }
+
+    @Test fun plow_down_fields_count_only_when_done() {
+        val pd = Fields.group("plowdown")
+        assertTrue(Rules.validate(pd, mapOf("PD01" to "false", "PD02" to "not a date")).isEmpty())   // ignored unless done
+        assertTrue("PD02" in Rules.validate(pd, mapOf("PD01" to "true", "PD02" to "not a date")))
+    }
+
     @Test fun ratios() {
         val nursery = Fields.get("N05")
         for (v in listOf("4", "4:", ":1", "0:1", "4:0", "a:b", "4:1:1", "-4:1")) assertTrue("N05" in Rules.validate(nursery, mapOf("N05" to v)), "N05 accepted '$v'")

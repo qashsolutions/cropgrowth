@@ -8,6 +8,7 @@ const SETS: Record<string, { label: string; table: string; order: string }> = {
   visits: { label: 'Visits', table: 'visits', order: 'visited_at' },
   lots: { label: 'Lots', table: 'lots', order: 'created_at' },
   growers: { label: 'Growers', table: 'growers', order: 'created_at' },
+  organisers: { label: 'Organisers', table: 'organisers', order: 'code' },
   plots: { label: 'Plots', table: 'plots', order: 'created_at' },
   pickings: { label: 'Pickings', table: 'pickings', order: 'picked_on' },
   receipts: { label: 'Seed receipts', table: 'seed_receipts', order: 'received_on' },

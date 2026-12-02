@@ -17,6 +17,7 @@ import app.cropgrowth.core.data.Kind
 import app.cropgrowth.core.data.Store
 import app.cropgrowth.core.ui.CropTheme
 import app.cropgrowth.feature.growers.AddGrowerScreen
+import app.cropgrowth.feature.growers.AddOrganiserScreen
 import app.cropgrowth.feature.growers.AddPlotScreen
 import app.cropgrowth.feature.growers.GrowerDetailScreen
 import app.cropgrowth.feature.growers.GrowersScreen
@@ -37,6 +38,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+
+private object LotYear { fun two() = app.cropgrowth.core.data.LotInfo.today().year.toString().takeLast(2) }
 
 /** Every screen is opened and used on a simulated Android. Good paths save; bad input does not. */
 @RunWith(RobolectricTestRunner::class)
@@ -71,7 +74,7 @@ class ScreensTest {
 
     @Test fun growers_list_and_detail_open() {
         seed()
-        show { GrowersScreen(store, {}, {}, {}) }
+        show { GrowersScreen(store, {}, {}, {}, {}) }
         sees("S. Murugan"); sees("1 plot")
     }
 
@@ -100,6 +103,38 @@ class ScreensTest {
         type("Contact number · optional", "12345")
         tap("Save grower")
         assertEquals(0, store.list(Kind.GROWER).size); sees("10 digits")
+    }
+
+    @Test fun add_organiser_checks_the_code_then_saves() {
+        show { AddOrganiserScreen(store, {}) { done++ } }
+        type("Organiser code", "15"); type("Organiser name", "Ravi"); type("Village", "Gobi"); type("District", "Erode"); tap("TN")
+        tap("Save organiser")
+        assertEquals("A 2-digit code is refused", 0, store.list(Kind.ORGANISER).size); sees("3 digits")
+        type("Organiser code", "0")     // now 150... typed after the 15
+        tap("Save organiser")
+        assertEquals(1, done); assertEquals(3, store.list(Kind.ORGANISER).single()["O01"].length)
+    }
+
+    @Test fun lot_id_is_built_from_the_company_codes_when_they_exist() {
+        seed()
+        store.put(Kind.HYBRID, "h1", null, mapOf("crop" to "tomato", "name" to "T-101", "method" to "hand", "code" to "1234"), synced = true)
+        store.put(Kind.ORGANISER, "o1", null, mapOf("O01" to "015", "O02" to "Ravi", "O06" to "Gobi", "O10" to "Erode", "O11" to "TN"))
+        store.put(Kind.GROWER, "g1", null, store.get("g1")!!.values + mapOf("G08" to "TS0042", "G17" to "o1"))
+        show { NewLotScreen(store, "p1", {}) { done++ } }
+        tap("Rabi"); tap("Tomato"); tap("T-101"); tap("F-26-014"); tap("M-26-009")
+        type("Female seed issued g", "10"); type("Male seed issued g", "5")
+        tap("Start lot")
+        assertEquals(1, done)
+        assertEquals("02" + LotYear.two() + "TO1234015TS00421", store.list(Kind.LOT).first { it.id != "l1" }["C11"])
+    }
+
+    @Test fun other_crops_use_sowing_and_skip_flower_counts_where_not_hand_crossed() {
+        seed()
+        store.put(Kind.HYBRID, "h3", null, mapOf("crop" to "sweet_corn", "name" to "SC-9", "method" to "hand"), synced = true)
+        store.put(Kind.LOT, "l3", "p1", store.get("l1")!!.values + mapOf("C03" to "sweet_corn", "C04" to "h3", "C11" to "S26-CCCC"))
+        show { VisitScreen(store, "l3", {}) { done++ } }
+        sees("Crossing started"); assertEquals(0, ui.onAllNodesWithText("Flowers tagged on sample").fetchSemanticsNodes().size)
+        tap("Harvest"); sees("Plow down done")
     }
 
     @Test fun add_plot_needs_a_gps_pin_and_a_new_name() {

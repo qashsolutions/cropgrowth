@@ -78,7 +78,7 @@ fun VisitScreen(store: Store, lotId: String, onBack: () -> Unit, onDone: () -> U
     var problems by remember { mutableStateOf(emptyMap<String, String>()) }
     val set = { id: String, v: String -> values = values + (id to v); problems = problems - id }
     val stage = values["V03"].orEmpty()
-    val stageFields = Templates.visitGroup(stage)?.let { Fields.group(it, crop) }.orEmpty()
+    val stageFields = Fields.group(Templates.visitGroup(stage), crop)
     val day = LotInfo.day(lot)
 
     // Rule R8: how far the check-in is from the plot pin.
@@ -106,7 +106,7 @@ fun VisitScreen(store: Store, lotId: String, onBack: () -> Unit, onDone: () -> U
         PhotoField("Photos · 1 or more", values["V06"].orEmpty(), single = false, error = problems["V06"]) { set("V06", it) }
 
         if (stageFields.isNotEmpty()) {
-            SectionTitle(AppIcons.Leaf, Templates.STAGE_LABEL[stage].orEmpty())
+            SectionTitle(AppIcons.Leaf, if (stage == "harvest") "Plow down" else Templates.STAGE_LABEL[stage].orEmpty())
             FormFields(stageFields, values, problems, set)
             // Rule R5, shown as the officer types.
             val tagged = values["X05"]?.toIntOrNull(); val setCount = values["X06"]?.toIntOrNull()

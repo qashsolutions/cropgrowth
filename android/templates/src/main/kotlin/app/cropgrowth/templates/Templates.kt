@@ -27,15 +27,20 @@ object Templates {
     fun parseStages(o: JsonObject): Map<String, IntRange> =
         o.entries.associate { (k, v) -> k to (v.jsonArray[0].jsonPrimitive.int..v.jsonArray[1].jsonPrimitive.int) }
 
-    val CROPS = listOf("tomato", "chilli", "okra")
-    val CROP_LABEL = mapOf("tomato" to "Tomato", "chilli" to "Chilli", "okra" to "Okra")
+    /** Crop key -> the name shown on screen, e.g. bitter_gourd -> Bitter gourd. */
+    val CROP_LABEL: Map<String, String> by lazy { root["labels"]!!.jsonObject.mapValues { it.value.jsonPrimitive.content } }
+    val CROPS: List<String> get() = crops.keys.toList()
+    fun cropKey(label: String): String = CROP_LABEL.entries.firstOrNull { it.value.equals(label, ignoreCase = true) }?.key ?: label.lowercase().replace(' ', '_')
+    /** The seed company's own codes (rule R11): crop key -> 2 letters, season name -> 2 digits. */
+    val CROP_CODE: Map<String, String> by lazy { root["codes"]!!.jsonObject["crop"]!!.jsonObject.mapValues { it.value.jsonPrimitive.content } }
+    val SEASON_CODE: Map<String, String> by lazy { root["codes"]!!.jsonObject["season"]!!.jsonObject.mapValues { it.value.jsonPrimitive.content } }
     val STAGE_LABEL = mapOf(
         "nursery" to "Nursery", "sowing" to "Sowing", "vegetative" to "Vegetative",
         "crossing" to "Crossing", "preharvest" to "Pre-harvest", "harvest" to "Harvest",
     )
     /** The first stage differs: okra is sown direct, tomato and chilli start in a nursery. */
-    fun firstStage(crop: String) = if (crop == "okra") "sowing" else "nursery"
+    fun firstStage(crop: String) = if (crops[crop]?.day0Field == "S01") "sowing" else "nursery"
     fun stageOrder(crop: String) = listOf(firstStage(crop), "vegetative", "crossing", "preharvest", "harvest")
-    /** Field group shown on a visit at this stage. Harvest pickings have their own screen. */
-    fun visitGroup(stage: String): String? = if (stage == "harvest") null else stage
+    /** Field group shown on a visit at this stage. A harvest-stage visit records plow down; pickings have their own screen. */
+    fun visitGroup(stage: String): String = if (stage == "harvest") "plowdown" else stage
 }

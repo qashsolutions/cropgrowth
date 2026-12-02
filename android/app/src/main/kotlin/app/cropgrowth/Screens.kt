@@ -31,6 +31,7 @@ import app.cropgrowth.core.ui.Page
 import app.cropgrowth.core.ui.Palette
 import app.cropgrowth.core.ui.TextInput
 import app.cropgrowth.feature.growers.AddGrowerScreen
+import app.cropgrowth.feature.growers.AddOrganiserScreen
 import app.cropgrowth.feature.growers.AddPlotScreen
 import app.cropgrowth.feature.growers.GrowerDetailScreen
 import app.cropgrowth.feature.growers.GrowersScreen
@@ -154,7 +155,8 @@ fun AppNav(graph: AppGraph) {
     LaunchedEffect(Unit) { graph.sync.sync() }   // quiet sync when the app opens
     NavHost(nav, startDestination = "visits") {
         composable("visits") { VisitsScreen(store, { nav.navigate("lot/$it") }, bar) }
-        composable("growers") { GrowersScreen(store, { nav.navigate("grower/$it") }, { nav.navigate("grower-add") }, bar) }
+        composable("growers") { GrowersScreen(store, { nav.navigate("grower/$it") }, { nav.navigate("grower-add") }, { nav.navigate("organiser-add") }, bar) }
+        composable("organiser-add") { AddOrganiserScreen(store, { nav.popBackStack() }) { nav.popBackStack() } }
         composable("sync") { SyncScreen(graph, bar) }
         composable("grower-add") { AddGrowerScreen(store, { nav.popBackStack() }) { id -> nav.popBackStack(); nav.navigate("grower/$id") } }
         composable("grower/{id}") { e ->

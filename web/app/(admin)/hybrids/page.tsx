@@ -4,7 +4,7 @@ import { Icon } from '@/components/Icon';
 import { supabase } from '@/lib/supabase';
 import { CROPS, CROP_LABEL } from '@/lib/defaults';
 
-type Hybrid = { id: string; crop: string; name: string; method: string };
+type Hybrid = { id: string; crop: string; name: string; method: string; code: string | null; female_code: string | null; male_code: string | null };
 type Lot = { id: string; hybrid_id: string; kind: string; lot_number: string };
 
 const METHODS: Record<string, string> = {
@@ -18,6 +18,7 @@ export default function Hybrids() {
   const [name, setName] = useState('');
   const [crop, setCrop] = useState('tomato');
   const [method, setMethod] = useState('hand');
+  const [codes, setCodes] = useState({ code: '', female: '', male: '' });
   const [lotHybrid, setLotHybrid] = useState('');
   const [lotKind, setLotKind] = useState('female');
   const [lotNumber, setLotNumber] = useState('');
@@ -28,7 +29,7 @@ export default function Hybrids() {
     const db = supabase();
     const [c, h, l] = await Promise.all([
       db.from('companies').select('id').maybeSingle(),
-      db.from('hybrids').select('id,crop,name,method').order('name'),
+      db.from('hybrids').select('id,crop,name,method,code,female_code,male_code').order('name'),
       db.from('parent_lots').select('id,hybrid_id,kind,lot_number').order('lot_number'),
     ]);
     const problem = c.error ?? h.error ?? l.error;
@@ -59,7 +60,10 @@ export default function Hybrids() {
       <form className="card row" onSubmit={(e) => {
         e.preventDefault();
         if (!companyId) return;
-        run(() => db.from('hybrids').insert({ company_id: companyId, name: name.trim(), crop, method })).then(() => setName(''));
+        run(() => db.from('hybrids').insert({
+          company_id: companyId, name: name.trim(), crop, method,
+          code: codes.code.trim() || null, female_code: codes.female.trim().toUpperCase() || null, male_code: codes.male.trim().toUpperCase() || null,
+        })).then(() => { setName(''); setCodes({ code: '', female: '', male: '' }); });
       }}>
         <label style={{ flex: '2 1 200px' }}>Hybrid name
           <input required value={name} onChange={(e) => setName(e.target.value)} />
@@ -74,20 +78,30 @@ export default function Hybrids() {
             {Object.entries(METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </label>
+        <label style={{ flex: '1 1 110px' }}>Hybrid code
+          <input value={codes.code} onChange={(e) => setCodes({ ...codes, code: e.target.value })} pattern="[0-9]{4}" maxLength={4} placeholder="4 digits" inputMode="numeric" />
+        </label>
+        <label style={{ flex: '1 1 110px' }}>Female code
+          <input value={codes.female} onChange={(e) => setCodes({ ...codes, female: e.target.value })} pattern="[A-Za-z0-9]{4}" maxLength={4} placeholder="4 letters or digits" />
+        </label>
+        <label style={{ flex: '1 1 110px' }}>Male code
+          <input value={codes.male} onChange={(e) => setCodes({ ...codes, male: e.target.value })} pattern="[A-Za-z0-9]{4}" maxLength={4} placeholder="4 letters or digits" />
+        </label>
         <button className="btn" disabled={busy}><Icon name="plus" />Add hybrid</button>
       </form>
+      <span className="hint">Codes are optional. With them, lot IDs use your code format.</span>
 
       <div className="tablebox">
         <table>
-          <thead><tr><th>Hybrid</th><th>Crop</th><th>Method</th><th>Female lots</th><th>Male lots</th></tr></thead>
+          <thead><tr><th>Hybrid</th><th>Code</th><th>Crop</th><th>Method</th><th>Female line</th><th>Male line</th><th>Female lots</th><th>Male lots</th></tr></thead>
           <tbody>
             {hybrids.map((h) => (
               <tr key={h.id}>
-                <td>{h.name}</td><td>{CROP_LABEL[h.crop] ?? h.crop}</td><td>{METHODS[h.method] ?? h.method}</td>
+                <td>{h.name}</td><td>{h.code ?? ''}</td><td>{CROP_LABEL[h.crop] ?? h.crop}</td><td>{METHODS[h.method] ?? h.method}</td><td>{h.female_code ?? ''}</td><td>{h.male_code ?? ''}</td>
                 <td>{lotsOf(h.id, 'female')}</td><td>{lotsOf(h.id, 'male')}</td>
               </tr>
             ))}
-            {hybrids.length === 0 && <tr><td colSpan={5} className="hint">No hybrids yet.</td></tr>}
+            {hybrids.length === 0 && <tr><td colSpan={8} className="hint">No hybrids yet.</td></tr>}
           </tbody>
         </table>
       </div>

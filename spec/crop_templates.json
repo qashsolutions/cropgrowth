@@ -1,11 +1,150 @@
 {
-  "note": "Day ranges are starting estimates, not agronomic advice. Admin edits per crop; officer edits per lot.",
+  "note": "Day ranges are starting estimates, not agronomic advice. Admin edits per crop; officer edits per lot. The eight crops added in December 2026 are drafts and need the seed company's own numbers.",
   "visit_interval_days": 7,
   "sample_plants": 10,
   "gps_tolerance_m": 50,
   "crops": {
-    "tomato": {"day0": "N03", "nursery_days": 30, "stages": {"vegetative": [0, 29], "crossing": [30, 70], "preharvest": [71, 84], "harvest": [85, 120]}},
-    "chilli": {"day0": "N03", "nursery_days": 40, "stages": {"vegetative": [0, 39], "crossing": [40, 85], "preharvest": [86, 94], "harvest": [95, 150]}},
-    "okra":   {"day0": "S01", "nursery_days": 0,  "stages": {"vegetative": [0, 39], "crossing": [40, 74], "preharvest": [75, 79], "harvest": [80, 115]}}
+    "tomato": {
+      "day0": "N03",
+      "nursery_days": 30,
+      "stages": {
+        "vegetative": [0, 29],
+        "crossing": [30, 70],
+        "preharvest": [71, 84],
+        "harvest": [85, 120]
+      }
+    },
+    "chilli": {
+      "day0": "N03",
+      "nursery_days": 40,
+      "stages": {
+        "vegetative": [0, 39],
+        "crossing": [40, 85],
+        "preharvest": [86, 94],
+        "harvest": [95, 150]
+      }
+    },
+    "okra": {
+      "day0": "S01",
+      "nursery_days": 0,
+      "stages": {
+        "vegetative": [0, 39],
+        "crossing": [40, 74],
+        "preharvest": [75, 79],
+        "harvest": [80, 115]
+      }
+    },
+    "watermelon": {
+      "day0": "S01",
+      "nursery_days": 0,
+      "stages": {
+        "vegetative": [0, 34],
+        "crossing": [35, 60],
+        "preharvest": [61, 80],
+        "harvest": [81, 110]
+      }
+    },
+    "cucumber": {
+      "day0": "S01",
+      "nursery_days": 0,
+      "stages": {
+        "vegetative": [0, 29],
+        "crossing": [30, 55],
+        "preharvest": [56, 75],
+        "harvest": [76, 100]
+      }
+    },
+    "bitter_gourd": {
+      "day0": "S01",
+      "nursery_days": 0,
+      "stages": {
+        "vegetative": [0, 39],
+        "crossing": [40, 75],
+        "preharvest": [76, 90],
+        "harvest": [91, 130]
+      }
+    },
+    "ridge_gourd": {
+      "day0": "S01",
+      "nursery_days": 0,
+      "stages": {
+        "vegetative": [0, 39],
+        "crossing": [40, 75],
+        "preharvest": [76, 95],
+        "harvest": [96, 135]
+      }
+    },
+    "snake_gourd": {
+      "day0": "S01",
+      "nursery_days": 0,
+      "stages": {
+        "vegetative": [0, 39],
+        "crossing": [40, 75],
+        "preharvest": [76, 95],
+        "harvest": [96, 135]
+      }
+    },
+    "onion": {
+      "day0": "N03",
+      "nursery_days": 45,
+      "stages": {
+        "vegetative": [0, 59],
+        "crossing": [60, 100],
+        "preharvest": [101, 120],
+        "harvest": [121, 150]
+      }
+    },
+    "capsicum": {
+      "day0": "N03",
+      "nursery_days": 40,
+      "stages": {
+        "vegetative": [0, 39],
+        "crossing": [40, 85],
+        "preharvest": [86, 94],
+        "harvest": [95, 150]
+      }
+    },
+    "sweet_corn": {
+      "day0": "S01",
+      "nursery_days": 0,
+      "stages": {
+        "vegetative": [0, 44],
+        "crossing": [45, 65],
+        "preharvest": [66, 85],
+        "harvest": [86, 110]
+      }
+    }
+  },
+  "codes": {
+    "season": {
+      "Kharif": "01",
+      "Rabi": "02"
+    },
+    "crop": {
+      "chilli": "HP",
+      "okra": "OK",
+      "tomato": "TO",
+      "watermelon": "WM",
+      "cucumber": "CU",
+      "bitter_gourd": "BG",
+      "ridge_gourd": "RG",
+      "snake_gourd": "SG",
+      "onion": "ON",
+      "capsicum": "CA",
+      "sweet_corn": "SC"
+    }
+  },
+  "labels": {
+    "tomato": "Tomato",
+    "chilli": "Chilli",
+    "okra": "Okra",
+    "watermelon": "Watermelon",
+    "cucumber": "Cucumber",
+    "bitter_gourd": "Bitter gourd",
+    "ridge_gourd": "Ridge gourd",
+    "snake_gourd": "Snake gourd",
+    "onion": "Onion",
+    "capsicum": "Capsicum",
+    "sweet_corn": "Sweet corn"
   }
 }

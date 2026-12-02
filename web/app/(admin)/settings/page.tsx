@@ -68,7 +68,7 @@ export default function Settings() {
         </label>
         <label style={{ flex: '1 1 160px' }}>Area unit
           <select value={unit} onChange={(e) => setUnit(e.target.value)}>
-            <option value="acre">Acres</option><option value="hectare">Hectares</option>
+            <option value="acre">Acres</option><option value="gunta">Guntas</option><option value="cent">Cents</option><option value="hectare">Hectares</option>
           </select>
         </label>
         <label style={{ flex: '1 1 220px' }}>Officer selfie

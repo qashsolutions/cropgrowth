@@ -34,7 +34,7 @@ const GROUPS = [
     ['Your stages, your days', 'Set stage timing per crop. Officers adjust per plot.'],
     ['People and seats', 'Invite by email. Revoke in one click.'],
     ['Hybrids and parent lots', 'One list, so every lot traces back to its seed.'],
-    ['Three crops ready', 'Tomato, chilli and okra, each with its own steps.'],
+    ['Eleven vegetable crops', 'Tomato, chilli and okra first. Eight more are set up.'],
   ]],
 ] as const;
 

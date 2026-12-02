@@ -26,6 +26,7 @@ class Record(
 object Kind {
     const val GROWER = "grower"; const val PLOT = "plot"; const val LOT = "lot"; const val VISIT = "visit"
     const val NOTE = "note"; const val PICKING = "picking"; const val RECEIPT = "receipt"; const val LAB = "lab"
+    const val ORGANISER = "organiser"
     const val HYBRID = "hybrid"; const val PARENT_LOT = "parent_lot"; const val TEMPLATE = "template"
 }
 

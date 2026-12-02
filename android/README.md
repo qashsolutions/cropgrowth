@@ -48,4 +48,6 @@ The root build file fails the build if a feature depends on another feature (bui
 - The device id is a random id per install. Play Integrity is the later hardening step.
 - Sign-in tokens sit in the app's private storage, not in the hardware keystore.
 - The release build is not yet shrunk or obfuscated, and has no Play Integrity check.
-- Plot boundary (P07), editing a saved visit before sync, and note photos (CN03) are not built.
+- Editing a saved visit before sync, and note photos (CN03), are not built.
+- The on-site check uses the plot pin. The walked boundary is stored but not yet used for the check.
+- Stage days for the eight crops added in December 2026 are drafts.

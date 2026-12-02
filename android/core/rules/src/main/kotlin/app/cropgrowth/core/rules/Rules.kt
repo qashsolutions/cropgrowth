@@ -97,8 +97,7 @@ object Rules {
                 "bool" -> if (v != "true" && v != "false") problems[f.id] = "Pick yes or no"
                           else if (rule == "must be true" && v != "true") problems[f.id] = "Must be yes"
                 "enum" -> if (v !in f.options) problems[f.id] = "Pick one from the list"
-                "text" -> if (v.length > MAX_TEXT) problems[f.id] = "Too long"
-                          else if (rule == "10 digits" && !Regex("^[0-9]{10}$").matches(v)) problems[f.id] = "10 digits"
+                "text" -> textProblem(rule, v)?.let { problems[f.id] = it }
                 "ratio" -> if (!Regex("^[1-9][0-9]{0,3}\\s*:\\s*[1-9][0-9]{0,3}$").matches(v)) problems[f.id] = "Like 4:1"
                 "photo" -> if (rule.startsWith(">=")) {
                     val min = rule.removePrefix(">=").trim().toIntOrNull() ?: 1
@@ -108,6 +107,34 @@ object Rules {
         }
         return problems
     }
+
+    /** "N digits", "N alnum" and "email" (see spec/rules.md, R7 additions). */
+    private fun textProblem(rule: String, v: String): String? {
+        if (v.length > MAX_TEXT) return "Too long"
+        Regex("^(\\d+) digits$").find(rule)?.let { m ->
+            val n = m.groupValues[1]
+            return if (Regex("^[0-9]{$n}$").matches(v)) null else "$n digits"
+        }
+        Regex("^(\\d+) alnum$").find(rule)?.let { m ->
+            val n = m.groupValues[1]
+            return if (Regex("^[A-Z0-9]{$n}$").matches(v)) null else "$n capital letters or digits"
+        }
+        if (rule == "email" && !Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(v)) return "Not an email address"
+        return null
+    }
+
+    /**
+     * R11. Lot ID from the seed company's codes. Null when a code is missing or malformed,
+     * so the caller falls back to the short form.
+     */
+    fun lotId(seasonCode: String?, year: String, cropCode: String?, hybridCode: String, organiserCode: String, farmerCode: String, farmNumber: Int): String? {
+        if (seasonCode == null || cropCode == null || farmNumber !in 1..99) return null
+        if (!Regex("^[0-9]{4}$").matches(year) || !Regex("^[0-9]{4}$").matches(hybridCode) ||
+            !Regex("^[0-9]{3}$").matches(organiserCode) || !Regex("^[A-Z0-9]{6}$").matches(farmerCode)) return null
+        return seasonCode + year.takeLast(2) + cropCode + hybridCode + organiserCode + farmerCode + farmNumber
+    }
+    fun shortLotId(cropKey: String, year: String, recordId: String): String =
+        "${cropKey.take(1).uppercase()}${year.takeLast(2)}-${recordId.take(4).uppercase()}"
 
     private const val MAX_NUMBER = 1_000_000_000.0   // nothing in a seed field is this big
     private const val MAX_TEXT = 500

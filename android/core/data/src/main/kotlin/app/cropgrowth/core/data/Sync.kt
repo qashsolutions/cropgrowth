@@ -1,6 +1,7 @@
 package app.cropgrowth.core.data
 
 import app.cropgrowth.templates.Fields
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -26,8 +27,11 @@ interface SyncEngine {
 private class Table(val name: String, val parentColumn: String?, val ownerColumn: String?, val columns: List<Pair<String, String>>)
 
 private val TABLES = mapOf(
-    Kind.GROWER to Table("growers", null, "created_by", listOf("G01" to "name", "G02" to "village", "G03" to "district", "G04" to "state", "G05" to "phone", "G06" to "consent", "G07" to "consent_at")),
-    Kind.PLOT to Table("plots", "grower_id", "created_by", listOf("P01" to "name", "lat" to "pin_lat", "lng" to "pin_lng", "acc" to "pin_accuracy_m", "P03" to "area", "P04" to "soil", "P05" to "irrigation", "P06" to "previous_crop")),
+    Kind.ORGANISER to Table("organisers", null, "created_by", listOf("O01" to "code", "O02" to "name", "O03" to "address1", "O04" to "address2", "O05" to "village_code", "O06" to "village",
+        "O07" to "taluk", "O08" to "taluk_code", "O09" to "district_code", "O10" to "district", "O11" to "state", "O12" to "pincode", "O13" to "mobile", "O14" to "email")),
+    Kind.GROWER to Table("growers", null, "created_by", listOf("G01" to "name", "G02" to "village", "G03" to "district", "G04" to "state", "G05" to "phone", "G06" to "consent", "G07" to "consent_at",
+        "G08" to "farmer_code", "G09" to "address1", "G10" to "address2", "G11" to "village_code", "G12" to "taluk", "G13" to "taluk_code", "G14" to "district_code", "G15" to "pincode", "G16" to "email", "G17" to "organiser_id")),
+    Kind.PLOT to Table("plots", "grower_id", "created_by", listOf("P01" to "name", "lat" to "pin_lat", "lng" to "pin_lng", "acc" to "pin_accuracy_m", "P03" to "area", "P04" to "soil", "P05" to "irrigation", "P06" to "previous_crop", "photo_path" to "photo_path")),
     Kind.LOT to Table("lots", "plot_id", "created_by", listOf("C04" to "hybrid_id", "C11" to "lot_code", "C01" to "season", "C02" to "year", "C05" to "female_parent_lot_id", "C06" to "male_parent_lot_id", "C07" to "female_seed_g", "C08" to "male_seed_g", "C09" to "contracted_area", "C10" to "expected_yield_kg", "day0" to "day0", "sample_plants" to "sample_plants", "status" to "status")),
     Kind.NOTE to Table("notes", "visit_id", null, listOf("CN01" to "category", "CN02" to "body")),
     Kind.PICKING to Table("pickings", "lot_id", "created_by", listOf("H02" to "picking_no", "H01" to "picked_on", "H03" to "fruit_kg", "H04" to "tagged_only", "H05" to "quality")),
@@ -47,6 +51,12 @@ private fun fromServer(column: String, value: String): String = when {
     column == "received_at" -> if (value == "farm") "Farm" else "Company point"
     else -> value
 }
+/** "lat,lng;lat,lng" -> pairs. Anything malformed is dropped. */
+fun corners(text: String): List<Pair<Double, Double>> = text.split(";").mapNotNull { p ->
+    val c = p.split(","); val lat = c.getOrNull(0)?.toDoubleOrNull(); val lng = c.getOrNull(1)?.toDoubleOrNull()
+    if (lat != null && lng != null && lat in -90.0..90.0 && lng in -180.0..180.0) lat to lng else null
+}
+
 private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
 
 class PlainSync(private val api: Api, private val store: Store, private val session: Session) : SyncEngine {
@@ -59,7 +69,7 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
         if (session.companyId == null) return SyncReport(0, 0, "Sign in first.")
         try {
             pullLists()
-            for (kind in listOf(Kind.GROWER, Kind.PLOT, Kind.LOT)) pushSimple(kind)
+            for (kind in listOf(Kind.ORGANISER, Kind.GROWER, Kind.PLOT, Kind.LOT)) pushSimple(kind)
             pushDay0()
             pushVisits()
             for (kind in listOf(Kind.NOTE, Kind.PICKING, Kind.RECEIPT, Kind.LAB)) pushSimple(kind)
@@ -85,11 +95,19 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
     private suspend fun pushSimple(kind: String) {
         val table = TABLES.getValue(kind)
         for (r in store.unsynced(kind)) attempt(r) {
+            // A plot may carry a farm photo (P08): the file goes up first, then the row points at it.
+            val farmPhoto = if (kind == Kind.PLOT) r["P08"].split("|").firstOrNull { it.isNotBlank() }?.let(::File)?.takeIf { it.exists() } else null
+            val farmPath = farmPhoto?.let { "${session.companyId}/plot-${r.id}/farm.jpg".also { path -> api.upload("visit-photos", path, farmPhoto) } }
             api.insert(table.name, buildJsonObject {
                 put("id", r.id); put("company_id", session.companyId)
                 table.parentColumn?.let { put(it, r.parentId) }
                 table.ownerColumn?.let { put(it, session.userId) }
                 for ((field, column) in table.columns) r[field].takeIf { it.isNotBlank() }?.let { put(column, toServer(column, it)) }
+                farmPath?.let { put("photo_path", it) }
+                // The walked boundary (P07) is stored as "lat,lng;lat,lng" and sent as a list of pairs.
+                if (kind == Kind.PLOT) corners(r["boundary"]).takeIf { it.size >= 3 }?.let { points ->
+                    put("boundary", JsonArray(points.map { (lat, lng) -> JsonArray(listOf(JsonPrimitive(lat), JsonPrimitive(lng))) }))
+                }
             })
         }
     }
@@ -115,7 +133,15 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
             val selfie = r["V12"].split("|").firstOrNull { it.isNotBlank() }?.let(::File)?.takeIf { it.exists() }
             val selfiePath = selfie?.let { "$folder/selfie.jpg".also { path -> api.upload("visit-selfies", path, selfie) } }
             val photos = r["V06"].split("|").filter { it.isNotBlank() }.map(::File).filter { it.exists() }
-            val paths = photos.mapIndexed { i, file -> "$folder/photo-${i + 1}.jpg".also { api.upload("visit-photos", it, file) } }
+            var paths = photos.mapIndexed { i, file -> "$folder/photo-${i + 1}.jpg".also { api.upload("visit-photos", it, file) } }
+            // Photo fields inside the stage form (isolation photo, plow-down photo) go up the same way.
+            val extra = HashMap<String, List<String>>()
+            for ((key, value) in r.values) {
+                if (key in VISIT_COLUMNS || Fields.byId(key)?.type != "photo") continue
+                val files = value.split("|").filter { it.isNotBlank() }.map(::File).filter { it.exists() }
+                extra[key] = files.mapIndexed { i, file -> "$folder/$key-${i + 1}.jpg".also { api.upload("visit-photos", it, file) } }
+            }
+            paths = paths + extra.values.flatten()
             api.insert("visits", buildJsonObject {
                 put("id", r.id); put("company_id", session.companyId); put("lot_id", r.parentId); put("officer_id", session.userId)
                 put("visited_at", r["V01"].ifBlank { Instant.ofEpochMilli(r.createdAt).toString() })
@@ -131,6 +157,7 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
                         if (key in VISIT_COLUMNS || value.isBlank()) continue
                         val type = Fields.byId(key)?.type ?: continue          // only real field ids go in
                         when (type) {
+                            "photo" -> extra[key]?.let { put(key, it.joinToString("|")) }   // server paths, never the phone's file paths
                             "int", "number" -> value.toDoubleOrNull()?.let { n -> if (type == "int") put(key, n.toLong()) else put(key, n) }
                             "bool" -> put(key, value == "true")
                             else -> put(key, value)
@@ -147,8 +174,9 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
 
     /** Lists the admin keeps: hybrids, parent seed lots, crop settings. */
     private suspend fun pullLists() {
-        for (row in api.select("hybrids", "select=id,crop,name,method")) (row as? JsonObject)?.let { o ->
-            store.putPulled(Kind.HYBRID, o.text("id") ?: return@let, null, mapOf("crop" to o.text("crop").orEmpty(), "name" to o.text("name").orEmpty(), "method" to o.text("method").orEmpty()))
+        for (row in api.select("hybrids", "select=id,crop,name,method,code,female_code,male_code")) (row as? JsonObject)?.let { o ->
+            store.putPulled(Kind.HYBRID, o.text("id") ?: return@let, null, mapOf("crop" to o.text("crop").orEmpty(), "name" to o.text("name").orEmpty(), "method" to o.text("method").orEmpty(),
+                "code" to o.text("code").orEmpty(), "female_code" to o.text("female_code").orEmpty(), "male_code" to o.text("male_code").orEmpty()))
         }
         for (row in api.select("parent_lots", "select=id,hybrid_id,kind,lot_number")) (row as? JsonObject)?.let { o ->
             store.putPulled(Kind.PARENT_LOT, o.text("id") ?: return@let, o.text("hybrid_id"), mapOf("kind" to o.text("kind").orEmpty(), "lot_number" to o.text("lot_number").orEmpty()))
@@ -161,7 +189,7 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
 
     /** Field work already on the server, e.g. after a new phone or when an admin reassigns growers. */
     private suspend fun pullWork() {
-        for (kind in listOf(Kind.GROWER, Kind.PLOT, Kind.LOT, Kind.PICKING, Kind.RECEIPT, Kind.LAB)) {
+        for (kind in listOf(Kind.ORGANISER, Kind.GROWER, Kind.PLOT, Kind.LOT, Kind.PICKING, Kind.RECEIPT, Kind.LAB)) {
             val table = TABLES.getValue(kind)
             for (row in api.select(table.name)) {
                 val o = row as? JsonObject ?: continue

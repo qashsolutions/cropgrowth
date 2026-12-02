@@ -91,6 +91,30 @@ class SyncTest {
         assertEquals(0, store.pendingCount())
     }
 
+    @Test fun organisers_go_first_and_form_photos_never_leak_phone_paths() = runBlocking {
+        seedVisit()
+        store.put(Kind.ORGANISER, "o1", null, mapOf("O01" to "015", "O02" to "Ravi", "O06" to "Gobi", "O10" to "Erode", "O11" to "TN"))
+        store.put(Kind.GROWER, "g1", null, store.get("g1")!!.values + mapOf("G08" to "TS0042", "G17" to "o1"))
+        val farm = File.createTempFile("farm", ".jpg").apply { writeText("jpg") }
+        store.put(Kind.PLOT, "p1", "g1", store.get("p1")!!.values + mapOf("P08" to farm.path, "boundary" to "11.0,77.0;11.001,77.0;11.001,77.001;bad,data"))
+        val proof = File.createTempFile("plow", ".jpg").apply { writeText("jpg") }
+        store.put(Kind.VISIT, "v1", "l1", store.get("v1")!!.values + mapOf("V03" to "harvest", "PD01" to "true", "PD02" to "2026-12-01", "PD03" to proof.path))
+        val report = sync.sync()
+        assertEquals(0, report.failed)
+        val posts = seen.filter { it.first.startsWith("POST") }.map { it.first.removePrefix("POST ") }
+        assertTrue(posts.indexOf("/rest/v1/organisers") < posts.indexOf("/rest/v1/growers"))
+        val grower = body("/rest/v1/growers")
+        assertEquals("o1", text(grower, "organiser_id")); assertEquals("TS0042", text(grower, "farmer_code"))
+        val plot = body("/rest/v1/plots")
+        assertEquals("company-1/plot-p1/farm.jpg", text(plot, "photo_path"))
+        assertEquals("Three good corners; the broken one is dropped", 3, (plot["boundary"] as kotlinx.serialization.json.JsonArray).size)
+        assertFalse(plot.toString().contains(farm.path))
+        val visit = body("/rest/v1/visits")
+        assertEquals("company-1/v1/PD03-1.jpg", text(visit["data"]!!.jsonObject, "PD03"))
+        assertFalse("No phone file path may reach the server", visit.toString().contains(proof.path))
+        assertTrue(posts.contains("/storage/v1/object/visit-photos/company-1/v1/PD03-1.jpg"))
+    }
+
     @Test fun a_refused_row_stays_waiting_and_the_rest_still_go() = runBlocking {
         seedVisit()
         reply = { r -> if (r.path!!.startsWith("/rest/v1/plots")) MockResponse().setResponseCode(403).setBody("""{"message":"new row violates row-level security policy"}""") else null }

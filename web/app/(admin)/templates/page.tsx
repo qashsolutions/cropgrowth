@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { supabase } from '@/lib/supabase';
 import {
-  CROPS, CROP_LABEL, DAY0, DEFAULT_SETTINGS, DEFAULT_STAGE_DAYS, STAGES, STAGE_LABEL, checkStageDays, type StageDays,
+  CROPS, CROP_LABEL, DAY0, DEFAULT_SETTINGS, DRAFT_CROPS, DEFAULT_STAGE_DAYS, STAGES, STAGE_LABEL, checkStageDays, type StageDays,
 } from '@/lib/defaults';
 
 export default function Templates() {
@@ -73,6 +73,7 @@ export default function Templates() {
 
       <h2><Icon name="clock" size={16} />Stage days</h2>
       <span className="hint">Days after {DAY0[crop]}. Officers can change per lot.</span>
+      {DRAFT_CROPS.includes(crop) && !custom && <span className="err"><Icon name="alert" />Draft days for this crop. Check and save your own.</span>}
       <div className="tablebox">
         <table>
           <thead><tr><th>Stage</th><th>From</th><th>To</th></tr></thead>

@@ -70,14 +70,42 @@ class RulesTest {
         assertEquals("tested", Rules.nextStatus("received", "lab"))
     }
 
+    @Test fun r11_lot_id_from_codes() {
+        assertEquals("0126HP1234015TS00421", Rules.lotId(Templates.SEASON_CODE["Kharif"], "2026", Templates.CROP_CODE["chilli"], "1234", "015", "TS0042", 1))
+        assertNull(Rules.lotId("01", "2026", "HP", "", "015", "TS0042", 1))          // hybrid has no code
+        assertNull(Rules.lotId("01", "2026", "HP", "1234", "15", "TS0042", 1))       // organiser code too short
+        assertNull(Rules.lotId(null, "2026", "HP", "1234", "015", "TS0042", 1))      // unknown season
+        assertEquals("T26-A1B2", Rules.shortLotId("tomato", "2026", "a1b2c3d4-0000"))
+    }
+
+    @Test fun stages_by_crop() {
+        assertEquals("sowing", Templates.firstStage("okra")); assertEquals("sowing", Templates.firstStage("sweet_corn"))
+        assertEquals("nursery", Templates.firstStage("tomato")); assertEquals("nursery", Templates.firstStage("onion"))
+        assertEquals("plowdown", Templates.visitGroup("harvest"))
+        // Sweet corn and onion are not hand-crossed: no flower and fruit counts for them.
+        assertTrue(Fields.group("crossing", "sweet_corn").none { it.id == "X05" })
+        assertTrue(Fields.group("crossing", "watermelon").any { it.id == "X05" })
+        assertTrue(Fields.group("sowing", "cucumber").isNotEmpty()); assertTrue(Fields.group("nursery", "cucumber").isEmpty())
+    }
+
     @Test fun r10_edit_window() {
         assertTrue(Rules.canEditVisit(isAuthor = true, synced = false))
         assertFalse(Rules.canEditVisit(isAuthor = true, synced = true))
     }
 
     @Test fun spec_files_load() {
-        assertEquals(89, Fields.all.size)
-        assertEquals(listOf("tomato", "chilli", "okra"), Templates.crops.keys.toList())
+        assertEquals(126, Fields.all.size)
+        assertEquals(11, Templates.crops.size)
+        assertEquals(listOf("tomato", "chilli", "okra"), Templates.crops.keys.take(3))
+        assertEquals(Templates.crops.keys, Templates.CROP_LABEL.keys)
+        assertEquals(Templates.crops.keys, Templates.CROP_CODE.keys)
+        // Every crop on the lot form's list maps back to a crop key that has a template.
+        for (label in Fields.byId("C03")!!.options) assertTrue(Templates.cropKey(label) in Templates.crops, label)
+        // Every crop's stages start at day 0 and leave no gap.
+        for ((crop, t) in Templates.crops) {
+            var next = 0
+            for (range in t.stages.values) { assertEquals(next, range.first, crop); next = range.last + 1 }
+        }
         assertEquals(7, Templates.visitIntervalDays)
     }
 }

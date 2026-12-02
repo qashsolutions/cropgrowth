@@ -3,8 +3,9 @@
 Read these before any change. They come from the product spec.
 
 ## Scope
-- Version 1 only: growers, plots, lots, weekly visits, pickings, seed receipt,
+- Version 1 only: organisers, growers, plots, lots, weekly visits, pickings, seed receipt,
   lab result, admin web, rule builder, licence guardrails.
+- Crops: 11 vegetable crops. Tomato, chilli and okra come first; the other eight have draft stage days.
 - Out: sales, inventory, payments, grower logins, other languages, imagery,
   analytics dashboards, public API, iOS. Put new ideas in `docs/later.md`.
 
@@ -38,3 +39,4 @@ Log every override with who and when. Units and required flags are admin-only.
 - Requiring face or fingerprint differs by phone model.
 - The Android app is tested on a simulated Android only, never on a real phone or emulator.
 - Phone sign-in needs the 6-digit code in the Supabase email template.
+- Stage days for the eight newer crops, and the crop and season codes, await the seed company.

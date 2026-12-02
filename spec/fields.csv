@@ -6,6 +6,30 @@ G04,grower,State,enum,TN|MH|KA|AP|TS,M,all
 G05,grower,Contact number,text,10 digits,O,all
 G06,grower,Consent recorded,bool,must be true,M,all
 G07,grower,Consent date,date,,Auto,all
+G08,grower,Farmer code,text,6 alnum,O,all
+G09,grower,Address line 1,text,,O,all
+G10,grower,Address line 2,text,,O,all
+G11,grower,Village code,text,2 digits,O,all
+G12,grower,Taluk,text,,O,all
+G13,grower,Taluk code,text,2 digits,O,all
+G14,grower,District code,text,2 digits,O,all
+G15,grower,Pincode,text,6 digits,O,all
+G16,grower,Email,text,email,O,all
+G17,grower,Organiser,ref,organiser list,O,all
+O01,organiser,Organiser code,text,3 digits,M,all
+O02,organiser,Organiser name,text,,M,all
+O03,organiser,Address line 1,text,,O,all
+O04,organiser,Address line 2,text,,O,all
+O05,organiser,Village code,text,2 digits,O,all
+O06,organiser,Village,text,,M,all
+O07,organiser,Taluk,text,,O,all
+O08,organiser,Taluk code,text,2 digits,O,all
+O09,organiser,District code,text,2 digits,O,all
+O10,organiser,District,text,,M,all
+O11,organiser,State,enum,TN|MH|KA|AP|TS,M,all
+O12,organiser,Pincode,text,6 digits,O,all
+O13,organiser,Mobile number,text,10 digits,O,all
+O14,organiser,Email,text,email,O,all
 P01,plot,Plot name,text,unique per grower,M,all
 P02,plot,GPS pin,location,taken in the plot,M,all
 P03,plot,Area,number,>0 (acres),M,all
@@ -13,9 +37,10 @@ P04,plot,Soil type,enum,Red|Black|Other,M,all
 P05,plot,Irrigation source,enum,Borewell|Canal|Tank|Rainfed|Other,M,all
 P06,plot,Previous crop,text,,O,all
 P07,plot,Boundary,polygon,>=3 points,O,all
+P08,plot,Farm photo,photo,,O,all
 C01,lot,Season,enum,Kharif|Rabi (admin list),M,all
 C02,lot,Year,int,4 digits,M,all
-C03,lot,Crop,enum,Tomato|Chilli|Okra,M,all
+C03,lot,Crop,enum,Tomato|Chilli|Okra|Watermelon|Cucumber|Bitter gourd|Ridge gourd|Snake gourd|Onion|Capsicum|Sweet corn,M,all
 C04,lot,Hybrid,ref,admin list by crop,M,all
 C05,lot,Female parent lot,ref,admin list by hybrid,M,all
 C06,lot,Male parent lot,ref,admin list by hybrid,M,all
@@ -24,6 +49,9 @@ C08,lot,Male seed issued g,number,>0,M,all
 C09,lot,Contracted area,number,<=P03,M,all
 C10,lot,Expected seed yield kg,number,,O,all
 C11,lot,Lot ID,text,generated,Auto,all
+HY01,hybrid,Hybrid code,text,4 digits,O,all
+HY02,hybrid,Female line code,text,4 alnum,O,all
+HY03,hybrid,Male line code,text,4 alnum,O,all
 V01,visit,Visit date and time,datetime,,Auto,all
 V02,visit,GPS check-in,location,compared with P02,Auto,all
 V03,visit,Stage,enum,suggested by R2,M,all
@@ -36,17 +64,18 @@ V09,visit,Irrigation status,enum,Adequate|Stressed|Waterlogged,O,all
 V10,visit,Grower present,bool,,O,all
 V11,visit,Remarks,text,,O,all
 V12,visit,Officer selfie,photo,front camera live,M,all
-N01,nursery,Female sowing date,date,,M,tomato|chilli
-N02,nursery,Male sowing date,date,,M,tomato|chilli
-N03,nursery,Female transplant date,date,>N01,M,tomato|chilli
-N04,nursery,Male transplant date,date,>N02,M,tomato|chilli
-N05,nursery,Female to male ratio,ratio,,M,tomato|chilli
-N06,nursery,Seedling count,int,,O,tomato|chilli
-N07,nursery,Nursery health,enum,Good|Fair|Poor,O,tomato|chilli
-S01,sowing,Female sowing date,date,,M,okra
-S02,sowing,Male sowing date,date,,M,okra
-S03,sowing,Female to male ratio,ratio,,M,okra
-S04,sowing,Germination estimate %,number,0-100,O,okra
+N01,nursery,Female sowing date,date,,M,tomato|chilli|capsicum|onion
+N02,nursery,Male sowing date,date,,M,tomato|chilli|capsicum|onion
+N03,nursery,Female transplant date,date,>N01,M,tomato|chilli|capsicum|onion
+N04,nursery,Male transplant date,date,>N02,M,tomato|chilli|capsicum|onion
+N05,nursery,Female to male ratio,ratio,,M,tomato|chilli|capsicum|onion
+N06,nursery,Seedling count,int,,O,tomato|chilli|capsicum|onion
+N07,nursery,Nursery health,enum,Good|Fair|Poor,O,tomato|chilli|capsicum|onion
+N08,nursery,Female off-types removed,int,>=0,O,tomato|chilli|capsicum|onion
+S01,sowing,Female sowing date,date,,M,okra|watermelon|cucumber|bitter_gourd|ridge_gourd|snake_gourd|sweet_corn
+S02,sowing,Male sowing date,date,,M,okra|watermelon|cucumber|bitter_gourd|ridge_gourd|snake_gourd|sweet_corn
+S03,sowing,Female to male ratio,ratio,,M,okra|watermelon|cucumber|bitter_gourd|ridge_gourd|snake_gourd|sweet_corn
+S04,sowing,Germination estimate %,number,0-100,O,okra|watermelon|cucumber|bitter_gourd|ridge_gourd|snake_gourd|sweet_corn
 VG01,vegetative,Isolation checked,bool,,M,all
 VG02,vegetative,Nearest same-crop field m,number,,M,all
 VG03,vegetative,Isolation photo,photo,,M,all
@@ -54,21 +83,29 @@ VG04,vegetative,Off-types seen,int,>=0,M,all
 VG05,vegetative,Off-types removed,bool,,M,all
 VG06,vegetative,Stand count,int,,O,all
 VG07,vegetative,Inputs applied,text,,O,all
-VG08,vegetative,Fertile plants removed,bool,genetic male sterile hybrids only,M,chilli
+VG08,vegetative,Fertile plants removed,bool,genetic male sterile hybrids only,M,chilli|capsicum
+VG09,vegetative,Male off-types removed,int,>=0,O,all
+VG10,vegetative,Female off-types removed,int,>=0,O,all
 X01,crossing,Crossing started,bool,,M,all
 X02,crossing,Crossing start date,date,only if X01,M,all
-X03,crossing,Tagging in use,bool,,M,all
-X04,crossing,Sample plants counted,int,default 10,M,all
-X05,crossing,Flowers tagged on sample,int,>=0,M,all
-X06,crossing,Fruits set on sample,int,<=X05,M,all
-X07,crossing,Fruit set %,number,rule R5,Auto,all
+X03,crossing,Tagging in use,bool,,M,tomato|chilli|okra|watermelon|cucumber|bitter_gourd|ridge_gourd|snake_gourd|capsicum
+X04,crossing,Sample plants counted,int,default 10,M,tomato|chilli|okra|watermelon|cucumber|bitter_gourd|ridge_gourd|snake_gourd|capsicum
+X05,crossing,Flowers tagged on sample,int,>=0,M,tomato|chilli|okra|watermelon|cucumber|bitter_gourd|ridge_gourd|snake_gourd|capsicum
+X06,crossing,Fruits set on sample,int,<=X05,M,tomato|chilli|okra|watermelon|cucumber|bitter_gourd|ridge_gourd|snake_gourd|capsicum
+X07,crossing,Fruit set %,number,rule R5,Auto,tomato|chilli|okra|watermelon|cucumber|bitter_gourd|ridge_gourd|snake_gourd|capsicum
 X08,crossing,Labour on the day,int,,O,all
 X09,crossing,Pollen availability,enum,Adequate|Short,O,all
-X10,crossing,Untagged fruit removed,bool,,O,all
+X10,crossing,Untagged fruit removed,bool,,O,tomato|chilli|okra|watermelon|cucumber|bitter_gourd|ridge_gourd|snake_gourd|capsicum
 X11,crossing,Crossing end date,date,>X02,O,all
+X12,crossing,Female off-types removed,int,>=0,O,all
 PH01,preharvest,Final roguing done,bool,,M,all
 PH02,preharvest,Seed yield estimate kg,number,>0,M,all
 PH03,preharvest,Expected first picking,date,,O,all
+PH04,preharvest,Off-types removed,int,>=0,O,all
+PH05,preharvest,Maturity date,date,,O,all
+PD01,plowdown,Plow down done,bool,,O,all
+PD02,plowdown,Plow down date,date,only if PD01,O,all
+PD03,plowdown,Plow down photo,photo,only if PD01,O,all
 H01,harvest,Picking date,date,,M,all
 H02,harvest,Picking number,int,counts up per lot,Auto,all
 H03,harvest,Fruit weight kg,number,>0,M,all
