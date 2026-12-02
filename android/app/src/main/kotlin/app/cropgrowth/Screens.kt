@@ -4,7 +4,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Text
+import android.net.ConnectivityManager
+import android.net.Network
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -145,6 +150,31 @@ private fun Tabs(nav: NavHostController) {
     }
 }
 
+/**
+ * Syncs without being asked: when the network comes back, and a few seconds after something is saved.
+ * Work is always written to the phone first, so a failed attempt loses nothing and is tried again later.
+ * This runs while the app is open; syncing with the app closed is a later step.
+ */
+@Composable
+private fun AutoSync(graph: AppGraph) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    DisposableEffect(Unit) {
+        val manager = context.getSystemService(ConnectivityManager::class.java)
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) { scope.launch { graph.sync.sync() } }
+        }
+        runCatching { manager.registerDefaultNetworkCallback(callback) }
+        onDispose { runCatching { manager.unregisterNetworkCallback(callback) } }
+    }
+    val tick by graph.store.changes.collectAsState()
+    LaunchedEffect(tick) {
+        if (graph.store.pendingCount() == 0) return@LaunchedEffect
+        delay(5_000)                      // let a burst of saves settle, then send them together
+        graph.sync.sync()
+    }
+}
+
 /** The app module is the only place that knows every feature. Features never call each other. */
 @Composable
 fun AppNav(graph: AppGraph) {
@@ -153,6 +183,7 @@ fun AppNav(graph: AppGraph) {
     val role = graph.session.role
     val bar: @Composable () -> Unit = { Tabs(nav) }
     LaunchedEffect(Unit) { graph.sync.sync() }   // quiet sync when the app opens
+    AutoSync(graph)
     NavHost(nav, startDestination = "visits") {
         composable("visits") { VisitsScreen(store, { nav.navigate("lot/$it") }, bar) }
         composable("growers") { GrowersScreen(store, { nav.navigate("grower/$it") }, { nav.navigate("grower-add") }, { nav.navigate("organiser-add") }, bar) }

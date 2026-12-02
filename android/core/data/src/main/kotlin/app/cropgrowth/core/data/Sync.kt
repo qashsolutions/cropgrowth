@@ -1,6 +1,7 @@
 package app.cropgrowth.core.data
 
 import app.cropgrowth.templates.Fields
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -64,7 +65,15 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
     private var failed = 0
     private var firstError: String? = null
 
+    private val running = Mutex()
+
+    /** Only one sync runs at a time. A second request while one is running is simply skipped. */
     override suspend fun sync(): SyncReport {
+        if (!running.tryLock()) return SyncReport(0, 0, null)
+        try { return syncOnce() } finally { running.unlock() }
+    }
+
+    private suspend fun syncOnce(): SyncReport {
         sent = 0; failed = 0; firstError = null
         if (session.companyId == null) return SyncReport(0, 0, "Sign in first.")
         try {

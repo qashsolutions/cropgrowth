@@ -4,6 +4,9 @@ import app.cropgrowth.core.data.Kind
 import app.cropgrowth.core.data.PlainSync
 import app.cropgrowth.core.data.Session
 import app.cropgrowth.core.data.Store
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -192,6 +195,14 @@ class SyncTest {
         val report = sync.sync()
         assertNull(report.message)
         assertEquals(2005, store.list(Kind.GROWER).size)
+    }
+
+    @Test fun two_syncs_at_once_do_not_send_anything_twice() = runBlocking {
+        seedVisit()
+        val both = listOf(async(Dispatchers.IO) { sync.sync() }, async(Dispatchers.IO) { sync.sync() }).awaitAll()
+        assertEquals("Each record is sent once in total", 4, both.sumOf { it.sent })
+        assertEquals(1, seen.count { it.first == "POST /rest/v1/visits" })
+        assertEquals(0, store.pendingCount())
     }
 
     @Test fun boundary_text_is_parsed_safely() {
