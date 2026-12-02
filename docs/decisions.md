@@ -42,3 +42,4 @@
 | 2026-12-01 | Public page marks phone-only features "With the Android app"; hero says pilot places are open, not "now in pilot" | The app is not built and no pilot has started; the page must not claim otherwise | Done |
 | 2026-12-01 | Public page says "For owners", not "owners and managers" | The manager role is built but switched off | Done |
 | 2026-12-01 | Founders plan: first 10 companies get 50% off the Growth plan | Owner's call | On the public page. The 4-year term is kept from the earlier wording; owner to confirm. Not yet agreed with a customer |
+| 2026-12-01 | Every plan has a 30-day trial; the full year is paid up front when the trial ends | Owner's call | On the public page only. Nothing in the product tracks or enforces the trial yet |

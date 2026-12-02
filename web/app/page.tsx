@@ -161,7 +161,7 @@ export default function Home() {
         <section className="mk-sec alt" id="pricing" aria-labelledby="price-h">
           <div className="mk-wrap">
             <h2 className="big" id="price-h">Simple yearly pricing.</h2>
-            <p className="mk-lead" style={{ marginBottom: 28 }}>Pay by team size. Every plan has every feature.</p>
+            <p className="mk-lead" style={{ marginBottom: 28 }}>Pay by team size. Every plan has every feature. Every plan starts with a 30-day trial.</p>
             <div className="mk-grid">
               {PLANS.map((p) => (
                 <div className="mk-card" key={p.name}>
@@ -178,7 +178,7 @@ export default function Home() {
               <h3>Founders plan</h3>
               <p>The first 10 companies get 50% off the Growth plan. It needs a 4-year plan. New features during your term are included.</p>
             </div>
-            <p className="hint" style={{ marginTop: 12 }}>Prices are in Indian rupees. Taxes are extra.</p>
+            <p className="hint" style={{ marginTop: 12 }}>After the trial, you pay for the year up front. Prices are in Indian rupees. Taxes are extra.</p>
           </div>
         </section>
 
