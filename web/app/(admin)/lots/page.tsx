@@ -6,11 +6,11 @@ import { useAccess } from '@/lib/access-context';
 import { CROP_LABEL, STAGE_LABEL } from '@/lib/defaults';
 
 type Row = {
-  id: string; lot_code: string; grower: string; plot: string; state: string; district: string; officers: string;
+  id: string; lot_code: string; grower: string; plot: string; state: string; district: string; officers: string; organiser: string;
   crop: string; hybrid: string; season: string; year: number; status: string; day_no: number | null; stage: string;
   last_visit: string | null; next_due: string; days_late: number; fruit_set: number | null; open_flags: number;
 };
-type Key = 'state' | 'officers' | 'crop' | 'stage';
+type Key = 'state' | 'officers' | 'organiser' | 'crop' | 'stage';
 type Node = { key: string; label: string; rows: Row[]; children: Node[] };
 
 const STAGE: Record<string, string> = { ...STAGE_LABEL, registration: 'Registration', nursery: 'Nursery', 'past harvest': 'Past harvest' };
@@ -18,6 +18,7 @@ const STAGE_ORDER = ['registration', 'nursery', 'vegetative', 'crossing', 'preha
 const LEVEL: Record<Key, { title: string; icon: string; label: (v: string) => string }> = {
   state: { title: 'State', icon: 'pin', label: (v) => v },
   officers: { title: 'Officer', icon: 'user', label: (v) => v.split(', ').map((e) => e.split('@')[0]).join(', ') },
+  organiser: { title: 'Organiser', icon: 'building', label: (v) => v },
   crop: { title: 'Crop', icon: 'leaf', label: (v) => CROP_LABEL[v] ?? v },
   stage: { title: 'Stage', icon: 'clock', label: (v) => STAGE[v] ?? v },
 };
@@ -33,11 +34,12 @@ function group(rows: Row[], keys: Key[], path = ''): Node[] {
 }
 const late = (rows: Row[]) => rows.filter((r) => r.days_late > 0).length;
 const flagged = (rows: Row[]) => rows.filter((r) => r.open_flags > 0).length;
+const growersIn = (rows: Row[]) => new Set(rows.map((r) => `${r.grower}|${r.district}`)).size;
 
 export default function Lots() {
   const access = useAccess();
   const officer = access?.role === 'officer';
-  const keys: Key[] = officer ? ['crop', 'stage'] : ['state', 'officers', 'crop', 'stage'];
+  const keys: Key[] = officer ? ['crop', 'stage'] : ['state', 'officers', 'organiser', 'crop', 'stage'];
   const [rows, setRows] = useState<Row[]>([]);
   const [season, setSeason] = useState('All');
   const [picked, setPicked] = useState<{ key: string; label: string } | null>(null);
@@ -45,7 +47,7 @@ export default function Lots() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    supabase().rpc('lot_overview').then(({ data, error: e }) => {
+    supabase().rpc('lot_overview_team').then(({ data, error: e }) => {
       if (e) setError(e.message); else setRows((data as Row[]) ?? []);
       setLoaded(true);
     });
@@ -59,6 +61,7 @@ export default function Lots() {
 
   const counts = (rs: Row[]) => (
     <>
+      <span>{growersIn(rs)}</span>
       <span>{rs.length}</span>
       <span className={late(rs) ? 'warn' : ''}>{late(rs)}</span>
       <span className={flagged(rs) ? 'warn' : ''}>{flagged(rs)}</span>
@@ -93,13 +96,16 @@ export default function Lots() {
   return (
     <>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <h1>{officer ? 'My lots' : 'Lots'}</h1>
+        <h1>{officer ? 'My lots' : 'Team and lots'}</h1>
         <label style={{ flex: '0 1 200px' }}>Season
           <select value={season} onChange={(e) => { setSeason(e.target.value); setPicked(null); }}><option>All</option>{seasons.map((s) => <option key={s}>{s}</option>)}</select>
         </label>
       </div>
       {error && <span className="err"><Icon name="alert" />{error}</span>}
       <div className="row" style={{ alignItems: 'stretch' }}>
+        {!officer && stat('Officers', new Set(inSeason.flatMap((r) => r.officers.split(', '))).size, 'user', false)}
+        {!officer && stat('Organisers', new Set(inSeason.map((r) => r.organiser).filter((o) => o !== 'No organiser')).size, 'building', false)}
+        {stat('Growers', growersIn(inSeason), 'pin', false)}
         {stat('Active lots', inSeason.filter((r) => r.status === 'active').length, 'leaf', false)}
         {stat('Late visits', late(inSeason), 'alert', true)}
         {stat('Flagged', flagged(inSeason), 'flag', true)}
@@ -107,7 +113,7 @@ export default function Lots() {
 
       <h2><Icon name="list" size={16} />{keys.map((k) => LEVEL[k].title).join(', then ')}</h2>
       <div className={`tablebox tree${officer ? ' two' : ''}`}>
-        <div className="head"><span>Group</span><span>Lots</span><span>Late</span><span>Flagged</span></div>
+        <div className="head"><span>Group</span><span>Growers</span><span>Lots</span><span>Late</span><span>Flagged</span></div>
         {render(tree, 0)}
         {loaded && tree.length === 0 && <div className="hint" style={{ padding: 14 }}>{officer ? 'No lots yet. They appear once your phone is linked.' : 'No lots yet. Officers add them in the phone app.'}</div>}
       </div>
@@ -118,13 +124,14 @@ export default function Lots() {
       </h2>
       <div className="tablebox">
         <table>
-          <thead><tr><th>Lot</th><th>Grower</th>{!officer && <th>Officer</th>}<th>Crop</th><th>Stage</th><th>Day</th><th>Fruit set</th><th>Next visit</th><th>Flags</th></tr></thead>
+          <thead><tr><th>Lot</th><th>Grower</th>{!officer && <th>Officer</th>}{!officer && <th>Organiser</th>}<th>Crop</th><th>Stage</th><th>Day</th><th>Fruit set</th><th>Next visit</th><th>Flags</th></tr></thead>
           <tbody>
             {shown.map((r) => (
               <tr key={r.id}>
                 <td>{r.lot_code}</td>
                 <td>{r.grower} · {r.plot} · {r.district}</td>
                 {!officer && <td>{LEVEL.officers.label(r.officers)}</td>}
+                {!officer && <td>{r.organiser}</td>}
                 <td>{CROP_LABEL[r.crop] ?? r.crop} · {r.hybrid}</td>
                 <td>{STAGE[r.stage] ?? r.stage}</td>
                 <td>{r.day_no ?? ''}</td>
@@ -135,7 +142,7 @@ export default function Lots() {
                 <td>{r.open_flags > 0 ? <span className="tag" style={{ color: 'var(--warn)' }}><Icon name="flag" size={16} />{r.open_flags}</span> : ''}</td>
               </tr>
             ))}
-            {loaded && shown.length === 0 && <tr><td colSpan={9} className="hint">No lots here.</td></tr>}
+            {loaded && shown.length === 0 && <tr><td colSpan={10} className="hint">No lots here.</td></tr>}
           </tbody>
         </table>
       </div>

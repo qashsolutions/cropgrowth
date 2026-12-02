@@ -73,3 +73,4 @@
 | 2026-12-02 | Rogueing counts, maturity date and plow down are fields inside the existing visit stages, not new stages | Keeps stage days, the lot board and rules unchanged. Mapping table is in `spec/rules.md` | Built |
 | 2026-12-02 | Photo fields inside a stage form are uploaded and stored as server paths | Found while adding plow-down photo: the isolation photo would have sent the phone's file path | Fixed and tested |
 | 2026-12-02 | `organisers` server checks were run (20 pass) but the script is not saved in `tests/sql` | Ran short of time | To do |
+| 2026-12-02 | Admin's Lots page becomes "Team and lots": State, then Officer, then Organiser, then Crop, then Stage, with grower, lot, late and flagged counts at every level | Owner asked for one view across officers and organisers | Built. `lot_overview_team()` tested for an admin and an officer |
