@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { Icon } from '@/components/Icon';
 import { Phone } from '@/components/Phone';
-import { PilotForm } from '@/components/PilotForm';
 
 const VALUE = [
   ['alert', 'No more missed visits', 'Each plot is due once a week. You see who is late, today.'],
@@ -47,7 +46,7 @@ const TRUST = [
 ] as const;
 
 const PLANS = [
-  { name: 'Seasonal', price: '₹5,000', per: 'a season', note: 'Try one season after your trial', points: ['One season: kharif or rabi', 'Starts after the 30-day trial', 'All features'] },
+  { name: 'Seasonal', price: '₹5,000', per: 'a season', note: 'Try one season after your trial', points: ['1 admin', 'Up to 3 field officers', 'One season: kharif or rabi', 'All features'] },
   { name: 'Starter', price: '₹1,08,000', per: 'a year', note: '₹9,000 a month, billed yearly', points: ['1 admin', 'Up to 10 field officers', 'All features'] },
   { name: 'Growth', price: '₹3,00,000', per: 'a year', note: 'For larger teams', points: ['2 admins', 'Up to 50 field officers', 'All features'] },
 ];
@@ -81,7 +80,7 @@ export default function Home() {
             <h1>Know every seed plot, every week.</h1>
             <p className="mk-lead">Your field officers record each visit on their phone. You see every lot, every late visit and every risk in one place.</p>
             <div className="mk-cta">
-              <a href="#pilot" className="btn"><Icon name="mail" />Request a pilot</a>
+              <a href="#pricing" className="btn"><Icon name="list" />See pricing</a>
               <a href="#how" className="btn ghost"><Icon name="phone" />See how it works</a>
             </div>
             <span className="hint">Built for vegetable crops. We start with Tomato, Chilli and Okra.</span>
@@ -195,18 +194,10 @@ export default function Home() {
               <ul className="mk-list">
                 {API.map((x) => <li key={x}><Icon name="check" size={18} /><span>{x}</span></li>)}
               </ul>
-              <p>Tell us what you need in your pilot request.</p>
             </div>
           </div>
         </section>
 
-        <section className="mk-sec alt" id="pilot" aria-labelledby="pilot-h">
-          <div className="mk-wrap" style={{ maxWidth: 820 }}>
-            <h2 className="big" id="pilot-h">Try it for a season.</h2>
-            <p className="mk-lead" style={{ marginBottom: 24 }}>Tell us about your team. We will set up your company and your first admin.</p>
-            <PilotForm />
-          </div>
-        </section>
       </main>
 
       <footer className="mk-foot">
