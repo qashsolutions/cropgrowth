@@ -175,7 +175,7 @@ export default function Home() {
               ))}
             </div>
             <div className="mk-card" style={{ marginTop: 16 }}>
-              <span className="mk-badge">Founders plan</span>
+              <h3>Founders plan</h3>
               <p>The first 10 companies get 50% off the Growth plan. It needs a 4-year plan. New features during your term are included.</p>
             </div>
             <p className="hint" style={{ marginTop: 12 }}>Prices are in Indian rupees. Taxes are extra.</p>
