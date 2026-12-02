@@ -30,7 +30,7 @@ class SyncWorkerTest {
         server = MockWebServer()
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
-                if (request.method == "POST") posts++
+                if (request.method == "POST" && !request.path!!.contains("/rpc/")) posts++      // the plan check is not a save
                 return if (request.method == "GET") MockResponse().setBody("[]") else MockResponse().setResponseCode(201)
             }
         }

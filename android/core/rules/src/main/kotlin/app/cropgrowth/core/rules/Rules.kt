@@ -99,6 +99,33 @@ object Rules {
     /** R15. Parent seed left: stock minus what was issued. Null when no stock figure was entered. */
     fun seedBalance(stockG: Double?, issuedG: List<Double>): Double? = stockG?.let { it - issuedG.sum() }
 
+    /** R16. Business days are Monday to Friday. Public holidays are not counted out. */
+    fun addBusinessDays(day: LocalDate, n: Int): LocalDate {
+        var d = day; var left = n
+        while (left > 0) { d = d.plusDays(1); if (d.dayOfWeek.value < 6) left-- }
+        return d
+    }
+
+    /**
+     * R16. Can the company use the product today? One of: suspended, active, trial, grace, plan_ended, trial_ended.
+     * Work is allowed in active, trial and grace. With no trial date known yet, the answer is active.
+     */
+    fun accessState(suspended: Boolean, needsSubscription: Boolean, trialEnds: LocalDate?, paidUntil: LocalDate?, graceDays: Int, today: LocalDate): String {
+        if (suspended) return "suspended"
+        if (!needsSubscription || trialEnds == null) return "active"
+        if (paidUntil != null && !paidUntil.isBefore(today)) return "active"
+        if (!trialEnds.isBefore(today)) return "trial"
+        if (!today.isAfter(graceEnd(trialEnds, paidUntil, graceDays))) return "grace"
+        return if (paidUntil != null) "plan_ended" else "trial_ended"
+    }
+    fun graceEnd(trialEnds: LocalDate, paidUntil: LocalDate?, graceDays: Int): LocalDate =
+        addBusinessDays(if (paidUntil != null && paidUntil.isAfter(trialEnds)) paidUntil else trialEnds, graceDays)
+    fun accessAllowed(state: String) = state == "active" || state == "trial" || state == "grace"
+
+    /** R17. A reminder goes out on day 1, 3, 5 ... after access ended, while the grace period lasts. */
+    fun reminderDue(state: String, endedOn: LocalDate, today: LocalDate) =
+        state == "grace" && java.time.temporal.ChronoUnit.DAYS.between(endedOn, today) % 2 == 1L
+
     /** R10. The author may edit a visit until it has synced. */
     fun canEditVisit(isAuthor: Boolean, synced: Boolean) = isAuthor && !synced
 

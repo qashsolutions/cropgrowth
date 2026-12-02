@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { zipSync } from 'fflate';
 import { Icon } from '@/components/Icon';
+import { saveFile, XLSX_TYPE } from '@/lib/download';
 import { supabase } from '@/lib/supabase';
 import { fetchAll } from '@/lib/fetchAll';
 import { flatten, toCsv } from '@/lib/csv';
@@ -21,12 +22,6 @@ const HIDDEN = ['selfie_path', 'boundary'];
 const MAX_PHOTOS = 200;                 // one zip is built in the browser's memory, so it is kept modest
 const today = () => new Date().toISOString().slice(0, 10);
 
-function save(bytes: BlobPart, type: string, name: string) {
-  const url = URL.createObjectURL(new Blob([bytes], { type }));
-  const a = document.createElement('a');
-  a.href = url; a.download = name; a.click();
-  URL.revokeObjectURL(url);
-}
 
 export default function Export() {
   const [set, setSet] = useState('visits');
@@ -47,8 +42,8 @@ export default function Export() {
     if (data.length === 0) { setNote('Nothing to export yet.'); return; }
     const rows = data.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !HIDDEN.includes(k))));
     const name = `${set}-${today()}`;
-    if (format === 'csv') save(toCsv(rows), 'text/csv', `${name}.csv`);
-    else save(toXlsx(flatten(rows), s.label) as BlobPart, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', `${name}.xlsx`);
+    if (format === 'csv') saveFile(toCsv(rows), 'text/csv', `${name}.csv`);
+    else saveFile(toXlsx(flatten(rows), s.label) as BlobPart, XLSX_TYPE, `${name}.xlsx`);
     setNote(`${data.length} rows saved.`);
   }
 
@@ -70,7 +65,7 @@ export default function Export() {
     }
     setBusy(false);
     if (Object.keys(files).length === 0) { setError('The photos could not be fetched.'); return; }
-    save(zipSync(files, { level: 0 }) as BlobPart, 'application/zip', `photos-${from}-to-${to}.zip`);
+    saveFile(zipSync(files, { level: 0 }) as BlobPart, 'application/zip', `photos-${from}-to-${to}.zip`);
     setPhotoNote(`${Object.keys(files).length} photos saved.${list.length > MAX_PHOTOS ? ` Only the first ${MAX_PHOTOS}. Pick fewer days for the rest.` : ''}${failed ? ` ${failed} could not be fetched.` : ''}`);
   }
 

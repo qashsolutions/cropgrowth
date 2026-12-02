@@ -129,3 +129,12 @@ L05,lab,Remarks,text,,O,all
 CN01,note,Category,enum,Pest|Disease|Weather|Labour|Grower issue|Other (admin list),M,all
 CN02,note,Note,text,,M,all
 CN03,note,Photos,photo,any number,O,all
+PR01,past_result,Season,text,letters,M,all
+PR02,past_result,Year,int,2000 to 2100,M,all
+PR03,past_result,Crop,enum,same list as C03,M,all
+PR04,past_result,Hybrid,text,up to 80 letters,M,all
+PR05,past_result,Grower,text,up to 120 letters,O,all
+PR06,past_result,Village,text,up to 80 letters,O,all
+PR07,past_result,Area,number,>0,O,all
+PR08,past_result,Expected seed kg,number,>=0,O,all
+PR09,past_result,Received seed kg,number,>=0,M,all

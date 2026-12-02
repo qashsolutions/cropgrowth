@@ -5,6 +5,7 @@ import { Bars, fmt, type Group } from '@/components/Bars';
 import { supabase } from '@/lib/supabase';
 import { fetchAll } from '@/lib/fetchAll';
 import { toXlsx } from '@/lib/xlsx';
+import { saveFile, XLSX_TYPE } from '@/lib/download';
 import { CROP_LABEL } from '@/lib/defaults';
 
 type Lot = {
@@ -12,27 +13,24 @@ type Lot = {
   day0: string | null; contracted_area: number | null; declared_area: number | null; walked_area_m2: number | null;
   expected_kg: number | null; estimate_kg: number | null; received_kg: number | null; fruit_set: number | null;
   projected_kg: number | null; basis: string | null; crossing_from: string | null; preharvest_from: string | null; harvest_from: string | null; harvest_to: string | null;
+  stage: string; walked_area: number | null; area_unit: string;
 };
 type Target = { season: string; year: number; hybrid_id: string; target_area: number | null; target_seed_kg: number | null };
 type Past = { season: string; year: number; crop: string; expected_kg: number | null; received_kg: number | null };
+type Ratio = { crop: string; records: number; ratio: number | null };
 
-// Rule R12: square metres in one unit of area.
-const M2: Record<string, number> = { acre: 4046.8564224, gunta: 101.17141056, cent: 40.468564224, hectare: 10000 };
+// Stage, walked area and the past ratio are worked out by the server (rules R12 to R14). This page only adds up and draws.
 const BASIS: Record<string, string> = { received: 'Seed received', estimate: 'Officer estimate', history: 'Past ratio', expected: 'Expected yield' };
 const sum = (xs: (number | null | undefined)[]) => xs.reduce<number>((a, b) => a + (b ?? 0), 0);
 const indiaToday = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 const show = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-function stageOf(l: Lot, today: string): string {
-  if (l.status !== 'active') return 'Closed';
-  if (!l.day0 || !l.crossing_from || !l.preharvest_from || !l.harvest_from || !l.harvest_to) return 'Not planted';
-  if (today < l.crossing_from) return 'Vegetative';
-  if (today < l.preharvest_from) return 'Crossing';
-  if (today < l.harvest_from) return 'Pre-harvest';
-  if (today <= l.harvest_to) return 'Harvest';
-  return 'Past harvest';
-}
+const STAGE: Record<string, string> = {
+  registration: 'Not planted', nursery: 'Nursery', vegetative: 'Vegetative', crossing: 'Crossing', preharvest: 'Pre-harvest', harvest: 'Harvest',
+  'past harvest': 'Past harvest', closed: 'Closed',
+};
+const stageOf = (l: Lot) => STAGE[l.stage] ?? l.stage;
 
 // Targets, progress and a projection for owners and admins. Every number is a fixed sum (rules R12 to R15). No AI.
 export default function Insights() {
@@ -40,6 +38,7 @@ export default function Insights() {
   const [targets, setTargets] = useState<Target[]>([]);
   const [past, setPast] = useState<Past[]>([]);
   const [unit, setUnit] = useState('acre');
+  const [ratios, setRatios] = useState<Ratio[]>([]);
   const [season, setSeason] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,14 +46,16 @@ export default function Insights() {
   useEffect(() => {
     const db = supabase();
     Promise.all([
-      fetchAll<Lot>((a, b) => db.rpc('lot_projection').order('id').range(a, b)),
+      fetchAll<Lot>((a, b) => db.rpc('lot_outlook').order('id').range(a, b)),
       db.from('production_targets').select('season,year,hybrid_id,target_area,target_seed_kg'),
       fetchAll<Past>((a, b) => db.from('past_results').select('season,year,crop,expected_kg,received_kg').order('id').range(a, b)),
       db.from('companies').select('area_unit').maybeSingle(),
-    ]).then(([l, t, p, c]) => {
-      const problem = l.error ?? t.error ?? p.error ?? c.error;
+      db.rpc('crop_ratios'),
+    ]).then(([l, t, p, c, cr]) => {
+      const problem = l.error ?? t.error ?? p.error ?? c.error ?? cr.error;
       if (problem) setError(problem.message);
       setLots(l.data); setTargets((t.data as Target[]) ?? []); setPast(p.data); setUnit(c.data?.area_unit ?? 'acre');
+      setRatios(((cr.data as Ratio[]) ?? []).sort((x, y) => y.records - x.records));
       setLoaded(true);
     });
   }, []);
@@ -75,7 +76,7 @@ export default function Insights() {
     for (const l of inSeason) {
       const r = row(l.hybrid_id, l.hybrid, l.crop);
       r.lots++; r.projected += l.projected_kg ?? 0; r.received += l.received_kg ?? 0; r.contracted += l.contracted_area ?? 0;
-      if (l.walked_area_m2 !== null) { r.walked += l.walked_area_m2 / M2[unit]; r.walkedLots++; }
+      if (l.walked_area !== null) { r.walked += l.walked_area; r.walkedLots++; }
     }
     for (const t of seasonTargets) {
       const known = lots.find((l) => l.hybrid_id === t.hybrid_id);
@@ -83,13 +84,13 @@ export default function Insights() {
       r.targetKg = t.target_seed_kg; r.targetArea = t.target_area;
     }
     return [...map.values()].sort((a, b) => Math.max(b.targetKg ?? 0, b.projected) - Math.max(a.targetKg ?? 0, a.projected));
-  }, [inSeason, seasonTargets, lots, unit]);
+  }, [inSeason, seasonTargets, lots]);
 
   const targetKg = sum(byHybrid.map((h) => h.targetKg)), projected = sum(byHybrid.map((h) => h.projected)), received = sum(byHybrid.map((h) => h.received));
   const basisCount = (b: string) => inSeason.filter((l) => l.basis === b).length;
 
-  const stages = ['Not planted', 'Vegetative', 'Crossing', 'Pre-harvest', 'Harvest', 'Past harvest', 'Closed'];
-  const stageGroups: Group[] = stages.map((s) => ({ label: s, values: [inSeason.filter((l) => stageOf(l, today) === s).length] }));
+  const stages = ['Not planted', 'Nursery', 'Vegetative', 'Crossing', 'Pre-harvest', 'Harvest', 'Past harvest', 'Closed'];
+  const stageGroups: Group[] = stages.map((s) => ({ label: s, values: [inSeason.filter((l) => stageOf(l) === s).length] }));
 
   // Projected seed by the week its harvest starts, for the next 12 weeks. Lots with seed already in are left out.
   const weeks: Group[] = Array.from({ length: 12 }, (_, i) => {
@@ -106,14 +107,6 @@ export default function Insights() {
     for (const p of past) { const k = `${p.season} ${p.year}`; const g = map.get(k) ?? map.set(k, { year: p.year, e: 0, r: 0 }).get(k)!; g.e += p.expected_kg ?? 0; g.r += p.received_kg ?? 0; }
     return [...map.entries()].sort((a, b) => a[1].year - b[1].year || a[0].localeCompare(b[0])).map(([label, g]) => ({ label, values: [g.e, g.r] }));
   }, [past]);
-  const ratios = useMemo(() => {
-    const map = new Map<string, { e: number; r: number; n: number }>();
-    const add = (crop: string, e: number | null, r: number | null) => { if (!e || e <= 0 || r === null) return; const g = map.get(crop) ?? map.set(crop, { e: 0, r: 0, n: 0 }).get(crop)!; g.e += e; g.r += r; g.n++; };
-    for (const p of past) add(p.crop, p.expected_kg, p.received_kg);
-    for (const l of lots) add(l.crop, l.expected_kg, l.received_kg);
-    return [...map.entries()].map(([crop, g]) => ({ crop, n: g.n, ratio: g.r / g.e })).sort((a, b) => b.n - a.n);
-  }, [past, lots]);
-
   const stat = (label: string, value: string, icon: string, note = '') => (
     <div className="card" style={{ flex: '1 1 170px', display: 'flex', flexDirection: 'column', gap: 4 }}>
       <span className="hint" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Icon name={icon} size={16} />{label}</span>
@@ -124,13 +117,12 @@ export default function Insights() {
 
   function download() {
     const rows = inSeason.map((l) => ({
-      'Lot': l.lot_code, 'Grower': l.grower, 'State': l.state, 'Crop': CROP_LABEL[l.crop] ?? l.crop, 'Hybrid': l.hybrid, 'Stage': stageOf(l, today), 'Day 0': l.day0,
-      [`Contracted area (${unit}s)`]: l.contracted_area, [`Walked area (${unit}s)`]: l.walked_area_m2 === null ? null : Math.round(l.walked_area_m2 / M2[unit] * 100) / 100,
+      'Lot': l.lot_code, 'Grower': l.grower, 'State': l.state, 'Crop': CROP_LABEL[l.crop] ?? l.crop, 'Hybrid': l.hybrid, 'Stage': stageOf(l), 'Day 0': l.day0,
+      [`Contracted area (${unit}s)`]: l.contracted_area, [`Walked area (${unit}s)`]: l.walked_area,
       'Expected kg': l.expected_kg, 'Officer estimate kg': l.estimate_kg, 'Received kg': l.received_kg, 'Fruit set %': l.fruit_set,
       'Projected kg': l.projected_kg, 'Projection uses': BASIS[l.basis ?? ''] ?? '', 'Crossing from': l.crossing_from, 'Harvest from': l.harvest_from, 'Harvest to': l.harvest_to,
     }));
-    const url = URL.createObjectURL(new Blob([toXlsx(rows, 'Projection') as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-    const a = document.createElement('a'); a.href = url; a.download = `projection-${current.replace(' ', '-')}-${today}.xlsx`; a.click(); URL.revokeObjectURL(url);
+    saveFile(toXlsx(rows, 'Projection') as BlobPart, XLSX_TYPE, `projection-${current.replace(' ', '-')}-${today}.xlsx`);
   }
 
   return (
@@ -201,7 +193,7 @@ export default function Insights() {
         <table>
           <thead><tr><th>Crop</th><th>Records</th><th>Past ratio</th><th>Used in projections</th></tr></thead>
           <tbody>
-            {ratios.map((r) => <tr key={r.crop}><td>{CROP_LABEL[r.crop] ?? r.crop}</td><td>{r.n}</td><td>{r.ratio.toFixed(2)}</td><td>{r.n >= 3 ? <span className="tag"><Icon name="check" size={16} />Yes</span> : <span className="hint">Needs 3 records</span>}</td></tr>)}
+            {ratios.map((r) => <tr key={r.crop}><td>{CROP_LABEL[r.crop] ?? r.crop}</td><td>{r.records}</td><td>{r.ratio === null ? '' : Number(r.ratio).toFixed(2)}</td><td>{r.records >= 3 ? <span className="tag"><Icon name="check" size={16} />Yes</span> : <span className="hint">Needs 3 records</span>}</td></tr>)}
             {ratios.length === 0 && <tr><td colSpan={4} className="hint">No finished lots yet.</td></tr>}
           </tbody>
         </table>

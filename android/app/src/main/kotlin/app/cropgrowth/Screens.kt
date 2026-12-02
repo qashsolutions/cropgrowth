@@ -24,7 +24,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.cropgrowth.core.data.AccessText
 import app.cropgrowth.core.data.ApiException
+import app.cropgrowth.core.data.LotInfo
 import app.cropgrowth.core.data.SignIn
 import app.cropgrowth.core.ui.ActionButton
 import app.cropgrowth.core.ui.AppIcons
@@ -123,6 +125,7 @@ fun SyncScreen(graph: AppGraph, bottomBar: @Composable () -> Unit) {
                 problem = r.message ?: if (r.failed > 0) "${r.failed} did not go. Try again." else null
             }
         }, enabled = !busy)
+        graph.session.access?.let { AccessText.grace(it, LotInfo.today()) }?.let { IconLine(AppIcons.Clock, it, Palette.Warn, bold = true) }
         result?.let { IconLine(AppIcons.Check, it, Palette.Green, bold = true) }
         ErrorLine(problem)
         Hint("Your work is safe on this phone. It syncs when you have signal.")

@@ -1,8 +1,9 @@
 // The one place that knows how sign-in works.
 // Today: email link. Later: passkeys on cropgrowth.app. Callers do not change.
 import { supabase } from './supabase';
+import type { PlanAccess } from './plan';
 
-export type Access = { email: string; role: string; superadmin: boolean } | null;
+export type Access = { email: string; role: string; superadmin: boolean; plan: PlanAccess | null } | null;
 
 export async function sendSignInLink(email: string) {
   const { error } = await supabase().auth.signInWithOtp({
@@ -19,6 +20,7 @@ export async function currentAccess(): Promise<Access> {
   if (!user) return null;
   const db = supabase();
   const [{ data: role }, { data: owner }] = await Promise.all([db.rpc('accept_invite'), db.rpc('is_superadmin')]);
+  const { data: plan } = await db.rpc('my_access');      // after accept_invite, so a first-time user has a company
   // One log entry per browser session. Storage can be blocked, so guard it.
   try {
     const key = `signin-logged-${user.id}`;
@@ -27,7 +29,7 @@ export async function currentAccess(): Promise<Access> {
       await db.rpc('log_sign_in', { p_device: 'web' });
     }
   } catch { /* logging must never block sign-in */ }
-  return { email: user.email ?? '', role: (role as string) ?? 'none', superadmin: owner === true };
+  return { email: user.email ?? '', role: (role as string) ?? 'none', superadmin: owner === true, plan: (plan as PlanAccess | null) ?? null };
 }
 
 export async function signOut() {

@@ -42,6 +42,7 @@ class SyncTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         store = Store(context); store.clear()
         session = Session(context)
+        session.access = null
         session.accessToken = "token-1"; session.refreshToken = "refresh-1"; session.userId = "officer-1"; session.companyId = "company-1"; session.role = "officer"
         server = MockWebServer()
         server.dispatcher = object : Dispatcher() {
@@ -56,6 +57,36 @@ class SyncTest {
         sync = PlainSync(Api(server.url("/").toString().replace("localhost", "127.0.0.1"), "publishable", session, localTestServer = true), store, session)
     }
     @After fun stop() { runCatching { server.shutdown() }; store.close() }
+
+    private fun plan(trialEnds: String, paidUntil: String?, full: Boolean = false) = MockResponse().setBody(
+        """{"state":"x","suspended":false,"needs_subscription":true,"trial_ends_on":"$trialEnds","paid_until":${paidUntil?.let { "\"$it\"" } ?: "null"},"grace_days":10,"storage_full":$full,"plan_label":"Starter"}""")
+    private fun saves() = synchronized(seen) { seen.count { (it.first.startsWith("POST /rest/v1/") && !it.first.contains("/rpc/")) || it.first.startsWith("POST /storage/") } }
+
+    @Test fun nothing_is_sent_once_the_plan_has_ended_and_it_goes_when_paid() = runBlocking {
+        seedVisit()
+        val waiting = store.pendingCount()
+        reply = { r -> if (r.path!!.startsWith("/rest/v1/rpc/my_access")) plan("2020-01-01", null) else null }
+        assertEquals("Your trial has ended. Ask your office.", sync.sync().message)
+        assertEquals("The work stays on the phone", waiting, store.pendingCount()); assertEquals(0, saves())
+        reply = { r -> if (r.path!!.startsWith("/rest/v1/rpc/my_access")) plan("2020-01-01", "2020-06-01") else null }
+        assertEquals("Your plan has ended. Ask your office.", sync.sync().message); assertEquals(0, saves())
+        server.shutdown()                                   // no signal: the phone still knows the plan has ended
+        assertEquals("Your plan has ended. Ask your office.", sync.sync().message)
+    }
+
+    @Test fun work_goes_in_the_grace_period_and_a_junk_plan_reply_locks_nobody_out() = runBlocking {
+        seedVisit()
+        val yesterday = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).minusDays(1).toString()
+        reply = { r -> if (r.path!!.startsWith("/rest/v1/rpc/my_access")) plan(yesterday, null) else null }
+        sync.sync()
+        assertTrue("Grace period: saves go through", saves() > 0); assertEquals(0, store.pendingCount())
+        assertEquals("grace", session.access!!.state(java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))))
+        session.access = null
+        store.put(Kind.GROWER, "g2", null, mapOf("G01" to "B", "G02" to "V", "G03" to "D", "G04" to "TN", "G06" to "true"))
+        reply = { r -> if (r.path!!.startsWith("/rest/v1/rpc/my_access")) MockResponse().setBody("<html>Wi-Fi login</html>") else null }
+        sync.sync()
+        assertEquals(0, store.pendingCount()); assertEquals(null, session.access)
+    }
 
     private fun body(path: String): JsonObject = Json.parseToJsonElement(seen.first { it.first == "POST $path" }.second).jsonObject
     private fun text(o: JsonObject, key: String) = (o[key] as? JsonPrimitive)?.content

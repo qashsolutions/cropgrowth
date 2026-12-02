@@ -117,6 +117,28 @@ class RulesTest {
         assertNull(Rules.projectedKg(null, null, null, 0.8, 9))
     }
 
+    @Test fun r16_trial_plan_and_grace() {
+        fun d(s: String) = LocalDate.parse(s)
+        assertEquals(d("2027-01-15"), Rules.addBusinessDays(d("2027-01-01"), 10))      // a Friday: two weekends are skipped
+        assertEquals(d("2027-01-13"), Rules.addBusinessDays(d("2026-12-30"), 10))
+        assertEquals(d("2027-01-01"), Rules.addBusinessDays(d("2027-01-01"), 0))
+        fun trial(day: String) = Rules.accessState(false, true, d("2026-12-30"), null, 10, d(day))
+        assertEquals(listOf("trial", "grace", "grace", "trial_ended"), listOf("2026-12-30", "2026-12-31", "2027-01-13", "2027-01-14").map(::trial))
+        fun paid(day: String) = Rules.accessState(false, true, d("2026-12-30"), d("2027-01-01"), 10, d(day))
+        assertEquals(listOf("active", "grace", "grace", "plan_ended"), listOf("2027-01-01", "2027-01-02", "2027-01-15", "2027-01-16").map(::paid))
+        assertEquals("active", Rules.accessState(false, false, d("2020-01-01"), null, 10, d("2030-01-01")))       // a plan that needs no subscription
+        assertEquals("suspended", Rules.accessState(true, true, d("2026-12-30"), d("2027-01-01"), 10, d("2027-01-01")))
+        assertEquals("active", Rules.accessState(false, true, null, null, 10, d("2030-01-01")))                   // nothing known yet: do not lock the officer out
+        assertTrue(Rules.accessAllowed("grace")); assertFalse(Rules.accessAllowed("trial_ended")); assertFalse(Rules.accessAllowed("suspended"))
+    }
+
+    @Test fun r17_reminder_days() {
+        fun d(s: String) = LocalDate.parse(s)
+        val ended = d("2027-01-01")
+        fun due(day: String) = Rules.reminderDue(Rules.accessState(false, true, d("2026-12-30"), ended, 10, d(day)), ended, d(day))
+        assertEquals(listOf(false, true, false, true, true, false), listOf("2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04", "2027-01-14", "2027-01-16").map(::due))
+    }
+
     @Test fun r15_seed_balance() {
         assertEquals(300.0, Rules.seedBalance(500.0, listOf(120.0, 80.0)))
         assertNull(Rules.seedBalance(null, listOf(120.0)))
@@ -129,7 +151,7 @@ class RulesTest {
     }
 
     @Test fun spec_files_load() {
-        assertEquals(130, Fields.all.size)
+        assertEquals(139, Fields.all.size)
         assertEquals(11, Templates.crops.size)
         assertEquals(listOf("tomato", "chilli", "okra"), Templates.crops.keys.take(3))
         assertEquals(Templates.crops.keys, Templates.CROP_LABEL.keys)

@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { supabase } from '@/lib/supabase';
+import { Subscriptions } from '@/components/Subscriptions';
+import { loadPlans, type Plan } from '@/lib/plan';
 
 type Company = {
   id: string; name: string; plan: string; officer_seat_limit: number; admin_seat_limit: number; suspended: boolean;
@@ -11,7 +13,6 @@ type Pilot = { id: string; name: string; company: string; email: string; officer
 type Flag = { id: string; company: string; kind: string; message: string; created_at: string; resolved: boolean };
 
 const ASK: Record<string, string> = { pilot: 'Pilot', question: 'Question', feature: 'Feature', trial: 'Free month' };
-const PLANS = ['pilot', 'starter', 'growth', 'enterprise'];
 const KIND: Record<string, string> = { sharing: 'Sharing', off_site: 'Off site', device_changes: 'Phone changes', rule: 'Rule', workload: 'Workload' };
 
 export default function Owner() {
@@ -23,6 +24,8 @@ export default function Owner() {
   const [officers, setOfficers] = useState(10);
   const [admins, setAdmins] = useState(1);
   const [plan, setPlan] = useState('starter');
+  const [plans, setPlans] = useState<Plan[]>([]);
+  useEffect(() => { loadPlans().then((r) => setPlans(r.plans)); }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -78,8 +81,11 @@ export default function Owner() {
           <input type="number" min={1} value={admins} onChange={(e) => setAdmins(Number(e.target.value))} />
         </label>
         <label style={{ flex: '1 1 130px' }}>Plan
-          <select value={plan} onChange={(e) => setPlan(e.target.value)}>
-            {PLANS.map((p) => <option key={p}>{p}</option>)}
+          <select value={plan} onChange={(e) => {
+            const p = plans.find((x) => x.key === e.target.value);
+            setPlan(e.target.value); if (p) { setOfficers(p.officer_seats); setAdmins(p.admin_seats); }      // seats start from the plan
+          }}>
+            {plans.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
           </select>
         </label>
         <button className="btn" disabled={busy}><Icon name="plus" />Add company</button>
@@ -93,11 +99,7 @@ export default function Owner() {
             {companies.map((c) => (
               <tr key={c.id}>
                 <td>{c.name}</td>
-                <td>
-                  <select aria-label={`${c.name} plan`} style={{ height: 40 }} value={c.plan} onChange={(e) => edit(c.id, { plan: e.target.value })}>
-                    {[...new Set([...PLANS, c.plan])].map((p) => <option key={p}>{p}</option>)}
-                  </select>
-                </td>
+                <td>{plans.find((p) => p.key === c.plan)?.label ?? c.plan}</td>
                 <td>{c.officers_used} of <input type="number" min={1} aria-label={`${c.name} officer seats`} style={{ width: 76, height: 40 }}
                   value={c.officer_seat_limit} onChange={(e) => edit(c.id, { officer_seat_limit: Number(e.target.value) })} /></td>
                 <td>{c.admins_used} of <input type="number" min={1} aria-label={`${c.name} admin seats`} style={{ width: 64, height: 40 }}
@@ -123,6 +125,8 @@ export default function Owner() {
         </table>
       </div>
       <span className="hint">Seats count people plus open invites.</span>
+
+      <Subscriptions companies={companies} onChange={load} />
 
       <h2><Icon name="mail" size={16} />Messages from the website</h2>
       <div className="tablebox">

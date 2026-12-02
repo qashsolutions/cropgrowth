@@ -94,3 +94,28 @@ If it has received 18 kg, it projects 18 kg.
 ### R15. Seed balance for a parent lot
 Balance = quantity received into stock (PL01) minus seed issued to lots from that parent lot (C07 or C08).
 Worked example: 500 g in stock, lots issued 120 g and 80 g, balance 300 g. No stock figure gives no balance.
+
+
+### R16. Can a company use the product today?
+Each company is on one plan. Its quotas (admins, officers, photo storage, visits per officer per day,
+photos per visit, image size) are the plan's row in the `plans` table, and nowhere else.
+
+The state on a given day is the first of these that fits:
+1. `suspended`: the product owner has paused the company.
+2. `active`: the plan needs no subscription, or the day is on or before the paid-until date.
+3. `trial`: the day is on or before the trial end date.
+4. `grace`: the day is within 10 business days after the later of those two dates.
+5. `plan_ended` if the company ever paid, else `trial_ended`.
+
+Work is allowed in `active`, `trial` and `grace`. Otherwise admins and officers have no access, on the
+website and on the phone. Business days are Monday to Friday; public holidays are not counted out.
+The phone keeps the dates from its last sync, so it reaches the same answer with no signal.
+
+Worked examples (1 Jan 2027 is a Friday):
+- 10 business days after Fri 1 Jan 2027 is Fri 15 Jan 2027. After Wed 30 Dec 2026 it is Wed 13 Jan 2027.
+- Trial ends 30 Dec 2026, never paid: 30 Dec trial, 31 Dec grace, 13 Jan grace, 14 Jan trial_ended.
+- Paid until 1 Jan 2027: 1 Jan active, 2 Jan grace, 15 Jan grace, 16 Jan plan_ended.
+
+### R17. Reminder emails in the grace period
+While a company is in `grace`, each active owner and admin gets one email on day 1, 3, 5 ... after the end date.
+Worked example: paid until 1 Jan 2027. Emails on 2, 4, 6, 8, 10, 12 and 14 Jan. None on 1, 3 or 16 Jan.

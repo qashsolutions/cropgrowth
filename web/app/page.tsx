@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Icon } from '@/components/Icon';
 import { Help } from '@/components/Help';
+import { Plans } from '@/components/Plans';
 import { AskForm } from '@/components/AskForm';
 import { Phone } from '@/components/Phone';
 
@@ -47,11 +48,6 @@ const TRUST = [
   ['check', 'No AI guesswork', 'Every number is a fixed sum you can check by hand.', false],
 ] as const;
 
-const PLANS = [
-  { name: 'Seasonal', price: '₹5,000', per: 'a season', note: 'Try one season after your trial', points: ['1 admin', 'Up to 3 field officers', 'One season: kharif or rabi', 'All features'] },
-  { name: 'Starter', price: '₹1,08,000', per: 'a year', note: '₹9,000 a month, billed yearly', points: ['1 admin', 'Up to 10 field officers', 'All features'] },
-  { name: 'Growth', price: '₹3,00,000', per: 'a year', note: 'For larger teams', points: ['2 admins', 'Up to 50 field officers', 'All features'] },
-];
 
 const API = [
   'Read your lots, visits and flags.',
@@ -164,23 +160,13 @@ export default function Home() {
           <div className="mk-wrap">
             <h2 className="big" id="price-h">Simple pricing.</h2>
             <p className="mk-lead" style={{ marginBottom: 28 }}>Pay by team size. Every plan has every feature. Every plan starts with a 30-day trial.</p>
-            <div className="mk-grid">
-              {PLANS.map((p) => (
-                <div className="mk-card" key={p.name}>
-                  <h3>{p.name}</h3>
-                  <div><span className="mk-price">{p.price}</span>{p.per && <span className="hint"> {p.per}</span>}</div>
-                  <p>{p.note}</p>
-                  <ul className="mk-list">
-                    {p.points.map((x) => <li key={x}><Icon name="check" size={18} /><span>{x}</span></li>)}
-                  </ul>
-                </div>
-              ))}
-            </div>
+            <Plans />
             <div className="mk-card" style={{ marginTop: 16 }}>
               <h3>Founders plan</h3>
               <p>The first 10 companies get 50% off the Growth plan. It needs a 4-year plan. New features during your term are included.</p>
             </div>
             <p className="hint" style={{ marginTop: 12 }}>After the trial, you pay up front, for a season or a year. Prices are in Indian rupees. Taxes are extra.</p>
+            <p className="hint">If a plan ends, you keep access for 10 business days. We email a reminder every other day.</p>
           </div>
         </section>
 

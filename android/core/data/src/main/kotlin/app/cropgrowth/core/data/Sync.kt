@@ -60,7 +60,8 @@ fun corners(text: String): List<Pair<Double, Double>> = text.split(";").mapNotNu
 
 private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
 
-class PlainSync(private val api: Api, private val store: Store, private val session: Session) : SyncEngine {
+class PlainSync(private val api: Api, private val store: Store, private val session: Session,
+                private val access: AccessCheck = AccessCheck(api, session)) : SyncEngine {
     private var sent = 0
     private var failed = 0
     private var firstError: String? = null
@@ -76,6 +77,9 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
     private suspend fun syncOnce(): SyncReport {
         sent = 0; failed = 0; firstError = null
         if (session.companyId == null) return SyncReport(0, 0, "Sign in first.")
+        // Rule R16: check the plan first. If it has ended, nothing is sent; the work stays on the phone.
+        access.refresh()
+        session.access?.let { AccessText.blocked(it.state(LotInfo.today())) }?.let { return SyncReport(0, 0, it) }
         try {
             pullLists()
             for (kind in listOf(Kind.ORGANISER, Kind.GROWER, Kind.PLOT, Kind.LOT)) pushSimple(kind)
@@ -90,6 +94,7 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
             // Whatever the server sent, the app keeps running and the work stays on the phone.
             return SyncReport(sent, failed, "Sync stopped. Try again.")
         }
+        if (failed > 0 && session.access?.storageFull == true) return SyncReport(sent, failed, "Photo storage is full. Ask your office.")
         return SyncReport(sent, failed, firstError)
     }
 

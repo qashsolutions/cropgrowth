@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { Icon } from '@/components/Icon';
+import { PlanCard } from '@/components/PlanCard';
 import { supabase } from '@/lib/supabase';
 
 type Company = { id: string; name: string; plan: string; officer_seat_limit: number; admin_seat_limit: number; area_unit: string; settings: { selfie_mode?: string } };
@@ -61,6 +62,7 @@ export default function Settings() {
       {error && <span className="err"><Icon name="alert" />{error}</span>}
       {saved && <span className="tag" style={{ color: 'var(--grn)' }}><Icon name="check" />Saved.</span>}
 
+      <PlanCard />
       <h2><Icon name="building" size={16} />Company</h2>
       <form className="card row" onSubmit={save}>
         <label style={{ flex: '2 1 260px' }}>Company name

@@ -6,6 +6,7 @@ import { Icon } from '@/components/Icon';
 import { currentAccess, signOut, type Access } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { AccessContext } from '@/lib/access-context';
+import { accessNotice, allowed as planAllows, endedText } from '@/lib/plan';
 
 const MENU = [
   ['/insights', 'Insights', 'trend'], ['/plan', 'Plan', 'target'],
@@ -38,6 +39,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const isOfficer = access.role === 'officer';
   const allowed = isAdmin || isOfficer || access.superadmin;
   if (isOfficer && path !== '/lots') { router.replace('/lots'); return <div className="center"><span className="hint">Loading</span></div>; }
+  // Rule R16: once the trial or plan and its grace period are over, the company's pages are closed.
+  if (allowed && !access.superadmin && access.plan && !planAllows(access.plan)) {
+    const t = endedText(access.plan);
+    return (
+      <div className="center">
+        <div className="card" style={{ maxWidth: 440, display: 'flex', flexDirection: 'column', gap: 12, padding: 28 }}>
+          <h1>{t.head}</h1>
+          <span className="err"><Icon name="lock" />{t.line}</span>
+          <span className="hint">Your records are kept. Subscribe to open them again.</span>
+          <span className="hint">Signed in as {access.email}</span>
+          <Link className="btn" href="/#ask" style={{ textDecoration: 'none' }}><Icon name="mail" />Ask us to subscribe</Link>
+          <button className="btn ghost" onClick={async () => { await signOut(); router.replace('/login'); }}><Icon name="out" />Sign out</button>
+        </div>
+      </div>
+    );
+  }
+  const notice = accessNotice(access.plan);
   if (!allowed) {
     return (
       <div className="center">
@@ -78,7 +96,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </button>
         </div>
       </nav>
-      <main className="main"><AccessContext.Provider value={access}>{children}</AccessContext.Provider></main>
+      <main className="main">
+        {notice && <span className={notice.warn ? 'err noprint' : 'hint noprint'}><Icon name={notice.warn ? 'alert' : 'clock'} />{notice.text}</span>}
+        <AccessContext.Provider value={access}>{children}</AccessContext.Provider>
+      </main>
     </div>
   );
 }

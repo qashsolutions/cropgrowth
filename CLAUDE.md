@@ -5,9 +5,12 @@ Read these before any change. They come from the product spec.
 ## Scope
 - Version 1 only: organisers, growers, plots, lots, weekly visits, pickings, seed receipt,
   lab result, admin web, rule builder, licence guardrails, production targets, parent seed
-  balance, crop calendar, area from walked corners, projection, insights charts, spreadsheet import.
+  balance, crop calendar, area from walked corners, projection, insights charts, spreadsheet import,
+  plans with quotas, trial, subscription dates, grace period and reminder queue.
 - Crops: 11 vegetable crops. Tomato, chilli and okra come first; the other eight have draft stage days.
-- Out: sales, inventory beyond parent seed balance, payments, grower logins, other languages,
+- Plans: prices and quotas live only in the `plans` table. Never type a seat, storage or price number
+  into a page. Access follows rule R16; the product owner records paid-until dates by hand.
+- Out: sales, inventory beyond parent seed balance, taking payments, grower logins, other languages,
   imagery, weather, public API, iOS. Put new ideas in `docs/later.md`.
 - Insights and projections are fixed sums over the company's own records (rules R12 to R15).
   Never call them a forecast or AI. Charts use `web/components/Bars.tsx` and its fixed colour order.
@@ -15,12 +18,15 @@ Read these before any change. They come from the product spec.
 ## Hard rules
 1. No AI or ML call at runtime. Calculations are the rules in `spec/rules.md`.
 2. A field exists only if it is in `spec/fields.csv`. Add it there first.
-3. Every table has `company_id` and row-level security.
-4. Additive changes only: add columns and API fields, never rename or drop.
+3. Every table has `company_id` and row-level security. Two product-wide lists have no
+   `company_id` by design: `plans` and `faqs`. They still have row-level security.
+4. Additive changes only: add columns and API fields, never rename or drop. To change what a
+   function returns, add a new function and make the old name read it (see `lot_outlook`).
 5. Feature modules (growers, lots, visits, harvest, lab) depend on core and
    templates only, never on each other. The build must fail otherwise.
 6. Phone-side rules are Kotlin. Server-side are SQL or Python. Both are
-   tested against the same worked examples in `spec/rules.md`.
+   tested against the same worked examples in `spec/rules.md`. The website never works a rule
+   out itself; it asks the server and only adds up and draws.
 7. Record IDs are UUIDs created on the phone. A visit is edited only by its
    author, and only until it has synced.
 
@@ -42,6 +48,9 @@ Log every override with who and when. Units and required flags are admin-only.
 - Requiring face or fingerprint differs by phone model.
 - The Android app is tested on a simulated Android only, never on a real phone or emulator.
 - Phone sign-in needs the 6-digit code in the Supabase email template.
+- Reminder emails are queued but not sent: no sender is set up (needs the domain and an email service).
+- The plan-ended screens (website and phone) have been tested by rule, never seen by a real lapsed company.
+- Storage quotas (5, 25, 120 GB) rest on an estimate of 1 GB per officer per season.
 - Insights, Plan and Import pages have not been seen with real company data.
 - Import has not been tried with a file saved by Microsoft Excel itself.
 - Stage days for the eight newer crops, and the crop and season codes, await the seed company.

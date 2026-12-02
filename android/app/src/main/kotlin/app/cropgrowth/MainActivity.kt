@@ -9,6 +9,9 @@ import androidx.biometric.BiometricPrompt
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import app.cropgrowth.core.data.AccessText
+import app.cropgrowth.core.data.LotInfo
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
@@ -25,8 +28,11 @@ class MainActivity : FragmentActivity() {
         setContent {
             CropTheme {
                 val signedIn by graph.session.signedIn.collectAsState()
+                val planTick by graph.session.accessTick.collectAsState()
+                val ended = remember(planTick, signedIn) { graph.session.access?.let { AccessText.blocked(it.state(LotInfo.today())) } }
                 when {
                     !signedIn -> SignInScreen(graph) { unlocked = true }     // a fresh sign-in counts as unlocked
+                    ended != null -> AccessEndedScreen(graph, ended)
                     !unlocked -> LockScreen(::unlock)
                     else -> AppNav(graph)
                 }

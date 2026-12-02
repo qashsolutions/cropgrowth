@@ -4,6 +4,7 @@ import { Icon } from '@/components/Icon';
 import { supabase } from '@/lib/supabase';
 import { fetchAll } from '@/lib/fetchAll';
 import { toXlsx } from '@/lib/xlsx';
+import { saveFile, XLSX_TYPE } from '@/lib/download';
 import { readSheet, key, type SheetRow } from '@/lib/readSheet';
 import { useAccess } from '@/lib/access-context';
 import { CROPS, CROP_LABEL } from '@/lib/defaults';
@@ -157,8 +158,7 @@ export default function Import() {
 
   function template() {
     const header = Object.fromEntries(k.cols.map((c) => [c.name, '']));
-    const url = URL.createObjectURL(new Blob([toXlsx([header], k.label) as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-    const a = document.createElement('a'); a.href = url; a.download = `cropgrowth-${kind.replace('_', '-')}-template.xlsx`; a.click(); URL.revokeObjectURL(url);
+    saveFile(toXlsx([header], k.label) as BlobPart, XLSX_TYPE, `cropgrowth-${kind.replace('_', '-')}-template.xlsx`);
   }
 
   return (

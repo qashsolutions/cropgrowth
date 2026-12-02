@@ -17,6 +17,12 @@ class Session(context: Context) {
     var role: String? get() = prefs.getString("role", null); set(v) = prefs.edit().putString("role", v).apply()
     var lastSync: Long get() = prefs.getLong("last_sync", 0); set(v) = prefs.edit().putLong("last_sync", v).apply()
 
+    /** What the server last said about the company's plan (see Access.kt). Null until the first check. */
+    var access: AccessFacts?
+        get() = prefs.getString("plan_facts", null)?.let(AccessFacts::parse)
+        set(v) { prefs.edit().putString("plan_facts", v?.text()).apply(); accessTick.value++ }
+    val accessTick = MutableStateFlow(0)
+
     /**
      * One id per install, used for the one-account-one-phone rule.
      * A reinstall makes a new id; an admin must then free the account.
