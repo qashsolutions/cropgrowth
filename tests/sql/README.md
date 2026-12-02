@@ -7,6 +7,7 @@ error whose message lists every check as `actual (expected)`, and rolls back.
 |---|---|---|
 | `access_rules_test.sql` | Company isolation, officer scope, write-once visits | 18 |
 | `guardrails_test.sql` | One-phone rule, on-site check, sharing flags, photo storage | 22 |
+| `plan_projection_test.sql` | Area, crop calendar, projection, seed balance, targets, past results, import rows | 27 |
 
 Invites (0005) were tested the same way with 19 checks; that script is not saved yet.
 

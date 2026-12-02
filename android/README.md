@@ -13,7 +13,7 @@ Command line: `./gradlew :app:assembleDebug` builds the app. `./gradlew test` ru
 ## Tests (no phone needed)
 | Tests | What they prove |
 |---|---|
-| `core/rules` RulesTest | Rules R1 to R10 give the spec's worked answers |
+| `core/rules` RulesTest | Rules R1 to R15 give the spec's worked answers |
 | `core/rules` NegativeRulesTest | Bad and hostile input is refused and never crashes |
 | `app` ScreensTest | Every screen opens on a simulated Android; good forms save, bad ones do not |
 | `app` SyncTest | The sync engine against a fake server: order, shape, refusals, expired sign-in, no signal, junk replies |
@@ -25,7 +25,7 @@ They cannot test the camera, GPS, the lock prompt or real network conditions.
 | Module | What it holds | May depend on |
 |---|---|---|
 | `templates` | Field list and crop defaults, read from `/spec` at build time | nothing |
-| `core:rules` | Rules R1 to R10 from `spec/rules.md`, with tests | templates |
+| `core:rules` | Rules R1 to R15 from `spec/rules.md`, with tests | templates |
 | `core:data` | On-phone database, sign-in, server calls, GPS, the sync interface | core:rules |
 | `core:ui` | Theme, line icons, the form drawn from the field list, photo and GPS buttons | core:data |
 | `feature:growers` `feature:lots` `feature:visits` `feature:harvest` `feature:lab` | One feature each | core and templates only |
