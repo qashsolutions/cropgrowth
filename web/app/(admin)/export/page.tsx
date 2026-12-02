@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { supabase } from '@/lib/supabase';
+import { fetchAll } from '@/lib/fetchAll';
 import { toCsv } from '@/lib/csv';
 
 const SETS: Record<string, { label: string; table: string; order: string }> = {
@@ -25,7 +26,7 @@ export default function Export() {
   async function download() {
     setBusy(true); setError(null); setNote(null);
     const s = SETS[set];
-    const { data, error: e } = await supabase().from(s.table).select('*').order(s.order, { ascending: false }).limit(5000);
+    const { data, error: e } = await fetchAll<Record<string, unknown>>((from, to) => supabase().from(s.table).select('*').order(s.order, { ascending: false }).order('id').range(from, to));
     setBusy(false);
     if (e) { setError(e.message); return; }
     if (!data || data.length === 0) { setNote('Nothing to export yet.'); return; }

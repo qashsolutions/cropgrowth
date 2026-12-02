@@ -179,6 +179,21 @@ class SyncTest {
         assertEquals(50, app.cropgrowth.core.data.LotInfo.gpsToleranceM(store, store.get("l9")!!))
     }
 
+    @Test fun more_than_one_page_of_rows_is_fetched_whole() = runBlocking {
+        fun rows(from: Int, count: Int) = (from until from + count).joinToString(",", "[", "]") { """{"id":"g$it","name":"Grower $it","village":"V","district":"D","state":"TN","consent":true}""" }
+        reply = { r ->
+            val path = r.path!!
+            if (r.method == "GET" && path.startsWith("/rest/v1/growers")) {
+                val offset = Regex("offset=(\\d+)").find(path)!!.groupValues[1].toInt()
+                assertTrue("pages must be ordered by a unique column", path.contains("order=id"))
+                MockResponse().setBody(when (offset) { 0 -> rows(0, 1000); 1000 -> rows(1000, 1000); else -> rows(2000, 5) })
+            } else null
+        }
+        val report = sync.sync()
+        assertNull(report.message)
+        assertEquals(2005, store.list(Kind.GROWER).size)
+    }
+
     @Test fun boundary_text_is_parsed_safely() {
         assertEquals(0, app.cropgrowth.core.data.corners("").size)
         assertEquals(0, app.cropgrowth.core.data.corners(";;;,,,;abc,def;999,999;11").size)

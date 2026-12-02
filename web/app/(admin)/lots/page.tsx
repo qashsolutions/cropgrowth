@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { supabase } from '@/lib/supabase';
 import { useAccess } from '@/lib/access-context';
+import { fetchAll } from '@/lib/fetchAll';
 import { CROP_LABEL, STAGE_LABEL } from '@/lib/defaults';
 
 type Row = {
@@ -53,8 +54,10 @@ export default function Lots() {
 
   useEffect(() => {
     const db = supabase();
-    db.rpc('lot_overview_team').then(({ data, error: e }) => {
-      if (e) setError(e.message); else setRows((data as Row[]) ?? []);
+    // Paged by id so no lot is skipped or repeated; then put back in "most late first" order.
+    fetchAll<Row>((from, to) => db.rpc('lot_overview_team').order('id').range(from, to)).then(({ data, error: e }) => {
+      if (e) setError(e.message);
+      setRows(data.sort((a, b) => b.days_late - a.days_late || a.next_due.localeCompare(b.next_due)));
       setLoaded(true);
     });
     if (officer) return;
@@ -62,8 +65,8 @@ export default function Lots() {
     Promise.all([
       db.from('profiles').select('id,email,status').eq('role', 'officer').order('email'),
       db.from('organisers').select('id,code,name,village').order('code'),
-      db.from('growers').select('id,organiser_id'),
-      db.from('grower_officers').select('grower_id,officer_id'),
+      fetchAll<Team['growers'][number]>((from, to) => db.from('growers').select('id,organiser_id').order('id').range(from, to)),
+      fetchAll<Team['links'][number]>((from, to) => db.from('grower_officers').select('grower_id,officer_id').order('grower_id').order('officer_id').range(from, to)),
     ]).then(([p, o, g, a]) => {
       const problem = p.error ?? o.error ?? g.error ?? a.error;
       if (problem) { setError(problem.message); return; }

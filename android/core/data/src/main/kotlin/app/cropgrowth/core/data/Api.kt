@@ -25,6 +25,9 @@ import java.util.concurrent.TimeUnit
 
 class ApiException(message: String, val code: Int = 0) : Exception(message)
 
+private const val PAGE = 1000
+private const val MAX_ROWS = 200_000
+
 /**
  * Talks to Supabase over HTTPS. Uses only the project URL and the publishable key;
  * the database's row-level security decides what this user may read or write.
@@ -50,8 +53,21 @@ class Api(private val baseUrl: String, private val key: String, private val sess
         return if (text.isBlank()) JsonNull else parse(text) { it }
     }
 
-    suspend fun select(table: String, query: String = "select=*"): JsonArray =
-        parse(send("GET", "/rest/v1/$table?$query", null)) { it.jsonArray }
+    /**
+     * Reads every row, page by page. The server gives at most 1,000 rows per request,
+     * and a large company has more than that. [order] must be a unique column so no row is skipped.
+     */
+    suspend fun select(table: String, query: String = "select=*", order: String = "id"): JsonArray {
+        val all = ArrayList<JsonElement>()
+        var offset = 0
+        while (offset < MAX_ROWS) {
+            val page = parse(send("GET", "/rest/v1/$table?$query&order=$order&limit=$PAGE&offset=$offset", null)) { it.jsonArray }
+            all.addAll(page)
+            if (page.size < PAGE) break
+            offset += PAGE
+        }
+        return JsonArray(all)
+    }
 
     /** Insert that is safe to repeat: a row already there is left alone. */
     suspend fun insert(table: String, row: JsonObject) {

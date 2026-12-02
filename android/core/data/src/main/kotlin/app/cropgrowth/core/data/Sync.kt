@@ -181,7 +181,7 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
         for (row in api.select("parent_lots", "select=id,hybrid_id,kind,lot_number")) (row as? JsonObject)?.let { o ->
             store.putPulled(Kind.PARENT_LOT, o.text("id") ?: return@let, o.text("hybrid_id"), mapOf("kind" to o.text("kind").orEmpty(), "lot_number" to o.text("lot_number").orEmpty()))
         }
-        for (row in api.select("crop_templates", "select=crop,stage_days,settings")) (row as? JsonObject)?.let { o ->
+        for (row in api.select("crop_templates", "select=crop,stage_days,settings", order = "crop")) (row as? JsonObject)?.let { o ->
             store.putPulled(Kind.TEMPLATE, "template-" + (o.text("crop") ?: return@let), null, mapOf(
                 "crop" to o.text("crop").orEmpty(), "stage_days" to (o["stage_days"]?.toString() ?: ""), "settings" to (o["settings"]?.toString() ?: "")))
         }
