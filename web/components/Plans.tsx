@@ -16,11 +16,14 @@ export function Plans() {
       {plans.map((p) => (
         <div className="mk-card" key={p.key}>
           <h3>{p.label}</h3>
-          <div>{p.price_inr !== null && <span className="mk-price">{rupees(p.price_inr)}</span>}<span className="hint"> a {p.period}</span></div>
+          {p.price_inr !== null
+            ? <div><span className="mk-price">{rupees(p.price_inr)}</span><span className="hint"> a {p.period}</span></div>
+            : <div><span className="mk-price">Talk to us</span></div>}
           <p>{p.note}</p>
           <ul className="mk-list">
             {planPoints(p).map((x) => <li key={x}><Icon name="check" size={18} /><span>{x}</span></li>)}
           </ul>
+          {p.price_inr === null && <a className="btn ghost" href="#ask" style={{ textDecoration: 'none', alignSelf: 'flex-start' }}><Icon name="mail" />Ask for a price</a>}
         </div>
       ))}
     </div>

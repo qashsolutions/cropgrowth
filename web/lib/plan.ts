@@ -3,7 +3,7 @@
 import { supabase } from './supabase';
 
 export type Plan = {
-  key: string; label: string; public: boolean; needs_subscription: boolean; price_inr: number | null; period: string; note: string | null;
+  key: string; label: string; public: boolean; needs_subscription: boolean; custom: boolean; price_inr: number | null; period: string; note: string | null;
   admin_seats: number; officer_seats: number; storage_gb: number; visits_per_day: number; photos_per_visit: number; max_photo_mb: number;
   trial_days: number; grace_days: number;
 };
@@ -29,6 +29,8 @@ const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 // The quota lines shown wherever a plan is described.
 export function planPoints(p: Plan): string[] {
+  // A custom plan's seats and storage are agreed per company, so no numbers are promised here.
+  if (p.custom) return ['Seats to fit your team', 'Photo storage to fit your team', `${p.visits_per_day} visits per officer each day`, `${p.photos_per_visit} photos per visit, ${p.max_photo_mb} MB each`, 'All features'];
   return [
     many(p.admin_seats, 'admin'),
     `Up to ${many(p.officer_seats, 'field officer')}`,

@@ -10,7 +10,7 @@ type Hit = { key: string; label: string; where: string; icon: string; target: st
 const PLACES: { label: string; target: string; words: string }[] = [
   { label: 'How it works', target: 'how', words: 'how it works steps flow plot lot visit harvest lab' },
   { label: 'Features', target: 'features', words: 'features owners admins field officers what you get' },
-  { label: 'Pricing', target: 'pricing', words: 'pricing price cost plans seasonal starter growth founders trial rupees' },
+  { label: 'Pricing', target: 'pricing', words: 'pricing price cost plans seasonal starter growth enterprise founders trial rupees' },
   { label: 'API', target: 'api', words: 'api erp systems integration' },
   { label: 'Ask us', target: 'ask', words: 'ask us contact question feature request trial message' },
 ];
