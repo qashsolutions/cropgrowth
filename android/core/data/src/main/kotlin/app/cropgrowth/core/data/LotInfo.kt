@@ -24,7 +24,7 @@ object LotInfo {
         val crop = crop(store, lot)
         val saved = lot["stage_days"].ifBlank { store.get("template-$crop")?.get("stage_days").orEmpty() }
         return runCatching { Templates.parseStages(Json.parseToJsonElement(saved).jsonObject).takeIf { it.isNotEmpty() } }.getOrNull()
-            ?: Templates.crops.getValue(crop).stages
+            ?: Templates.template(crop).stages
     }
 
     fun gpsToleranceM(store: Store, lot: Record): Int =

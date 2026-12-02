@@ -23,6 +23,14 @@ object Templates {
             CropTemplate(crop, o["day0"]!!.jsonPrimitive.content, o["nursery_days"]!!.jsonPrimitive.int, parseStages(o["stages"]!!.jsonObject))
         }
     }
+    /**
+     * The template for a crop. A crop this app version does not know (added on the server later)
+     * gets a plain default instead of a crash; the admin's own stage days still apply on top.
+     */
+    fun template(crop: String): CropTemplate = crops[crop] ?: CropTemplate(crop, "N03", 0, crops.values.first().stages)
+    /** The name to show for a crop key. Unknown keys are shown tidied up, never as "null". */
+    fun label(crop: String): String = CROP_LABEL[crop] ?: crop.replace('_', ' ').replaceFirstChar { it.uppercase() }
+
     /** Reads {"crossing":[30,70], ...}. Keeps the order given. */
     fun parseStages(o: JsonObject): Map<String, IntRange> =
         o.entries.associate { (k, v) -> k to (v.jsonArray[0].jsonPrimitive.int..v.jsonArray[1].jsonPrimitive.int) }

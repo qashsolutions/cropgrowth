@@ -83,7 +83,7 @@ fun GrowerDetailScreen(store: Store, growerId: String, onBack: () -> Unit, onAdd
         for (p in plots) Card {
             IconLine(AppIcons.Pin, "${p["P01"]} · ${p["P03"]} acres · ${p["P04"]} soil", bold = true)
             for (lot in store.list(Kind.LOT, p.id)) {
-                val crop = Templates.CROP_LABEL[LotInfo.crop(store, lot)].orEmpty()
+                val crop = Templates.label(LotInfo.crop(store, lot))
                 RowCard("${lot["C11"]} · $crop", AppIcons.Leaf to LotInfo.hybridName(store, lot), AppIcons.Calendar to "${lot["C01"]} ${lot["C02"]}", onClick = { onOpenLot(lot.id) })
             }
             ActionButton("New lot", AppIcons.Plus, { onNewLot(p.id) }, primary = false)

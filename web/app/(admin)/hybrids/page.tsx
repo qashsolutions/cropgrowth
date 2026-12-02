@@ -44,7 +44,11 @@ export default function Hybrids() {
     setBusy(true); setError(null);
     const { error: e } = await action();
     setBusy(false);
-    if (e) setError(e.message.includes('duplicate') ? 'That name is already used.' : e.message);
+    if (e) setError(
+      e.message.includes('hybrids_code') ? 'That hybrid code is already used.'
+        : e.message.includes('duplicate') ? 'That name is already used.'
+        : e.message.includes('check constraint') ? 'Check the codes: 4 digits, or 4 letters and digits.'
+        : e.message);
     await load();
   }
 

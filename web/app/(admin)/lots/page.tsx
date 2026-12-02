@@ -17,6 +17,7 @@ type Key = 'state' | 'officers' | 'organiser' | 'crop' | 'stage';
 type Node = { key: string; label: string; rows: Row[]; children: Node[] };
 
 const STAGE: Record<string, string> = { ...STAGE_LABEL, registration: 'Registration', nursery: 'Nursery', 'past harvest': 'Past harvest' };
+const SEP = '\u001f';   // joins group names; cannot appear in typed text
 const STAGE_ORDER = ['registration', 'nursery', 'vegetative', 'crossing', 'preharvest', 'harvest', 'past harvest'];
 const LEVEL: Record<Key, { title: string; icon: string; label: (v: string) => string }> = {
   state: { title: 'State', icon: 'pin', label: (v) => v },
@@ -33,7 +34,7 @@ function group(rows: Row[], keys: Key[], path = ''): Node[] {
   const map = new Map<string, Row[]>();
   for (const r of rows) map.set(r[k], [...(map.get(r[k]) ?? []), r]);
   const names = [...map.keys()].sort((a, b) => (k === 'stage' ? STAGE_ORDER.indexOf(a) - STAGE_ORDER.indexOf(b) : a.localeCompare(b)));
-  return names.map((n) => ({ key: `${path}/${n}`, label: LEVEL[k].label(n), rows: map.get(n)!, children: group(map.get(n)!, rest, `${path}/${n}`) }));
+  return names.map((n) => ({ key: `${path}${SEP}${n}`, label: LEVEL[k].label(n), rows: map.get(n)!, children: group(map.get(n)!, rest, `${path}${SEP}${n}`) }));
 }
 const late = (rows: Row[]) => rows.filter((r) => r.days_late > 0).length;
 const flagged = (rows: Row[]) => rows.filter((r) => r.open_flags > 0).length;
@@ -73,8 +74,8 @@ export default function Lots() {
   const seasons = useMemo(() => [...new Set(rows.map((r) => `${r.season} ${r.year}`))], [rows]);
   const inSeason = useMemo(() => rows.filter((r) => season === 'All' || `${r.season} ${r.year}` === season), [rows, season]);
   const tree = useMemo(() => group(inSeason, keys), [inSeason, officer]); // eslint-disable-line react-hooks/exhaustive-deps
-  const pathOf = (r: Row) => keys.map((k) => `/${r[k]}`).join('');
-  const shown = picked ? inSeason.filter((r) => pathOf(r).startsWith(picked.key)) : inSeason;
+  const pathOf = (r: Row) => keys.map((k) => `${SEP}${r[k]}`).join('');
+  const shown = picked ? inSeason.filter((r) => pathOf(r) === picked.key) : inSeason;
 
   // Side-by-side scorecards. Lots, late and flagged follow the season filter; growers are all-time.
   const lastVisit = (rs: Row[]) => rs.map((r) => r.last_visit).filter(Boolean).sort().pop() as string | undefined;
@@ -130,7 +131,7 @@ export default function Lots() {
     if (n.children.length === 0) {
       return (
         <button key={n.key} type="button" className={`leaf${picked?.key === n.key ? ' on' : ''}`}
-          onClick={() => setPicked(picked?.key === n.key ? null : { key: n.key, label: n.key.slice(1).split('/').map((v, i) => LEVEL[keys[i]].label(v)).join(' · ') })}>
+          onClick={() => setPicked(picked?.key === n.key ? null : { key: n.key, label: n.key.slice(1).split(SEP).map((v, i) => LEVEL[keys[i]].label(v)).join(' · ') })}>
           {name}{counts(n.rows)}
         </button>
       );

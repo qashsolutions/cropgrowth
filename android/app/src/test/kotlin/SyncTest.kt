@@ -155,6 +155,36 @@ class SyncTest {
         assertNotNull(store.get("g1"))
     }
 
+    @Test fun odd_rows_from_the_server_are_stored_or_skipped_never_fatal() = runBlocking {
+        reply = { r ->
+            val path = r.path!!
+            when {
+                r.method != "GET" -> null
+                path.startsWith("/rest/v1/hybrids") -> MockResponse().setBody("""[{"id":"h9","crop":"pumpkin","name":null,"method":7,"code":{"x":1}},{"id":42},"text",null]""")
+                path.startsWith("/rest/v1/organisers") -> MockResponse().setBody("""[{"id":"o9","code":null,"name":"${"x".repeat(20000)}"},{"code":"015"}]""")
+                path.startsWith("/rest/v1/lots") -> MockResponse().setBody("""[{"id":"l9","plot_id":"missing","hybrid_id":"h9","lot_code":"P26-ZZZZ","status":"bogus","stage_days":{"crossing":"soon"},"year":"x"}]""")
+                path.startsWith("/rest/v1/visits") -> MockResponse().setBody("""[{"id":"v9","lot_id":"l9","visited_at":"yesterday","stage":"plowdown","data":[1,2]},{"id":"v8","lot_id":"l9","data":{"X05":{"nested":true},"V11":"ok"}}]""")
+                path.startsWith("/rest/v1/crop_templates") -> MockResponse().setBody("""[{"crop":"tomato","stage_days":"oops","settings":[1]},{"crop":null}]""")
+                else -> null
+            }
+        }
+        val report = sync.sync()
+        assertNull(report.message)
+        assertNotNull(store.get("h9")); assertNotNull(store.get("l9")); assertNotNull(store.get("v9"))
+        // The odd lot must still be readable by the screens' helper functions.
+        val lot = store.get("l9")!!
+        assertNotNull(app.cropgrowth.core.data.LotInfo.stages(store, lot))
+        assertNotNull(app.cropgrowth.core.data.LotInfo.suggestedStage(store, lot))
+        assertNotNull(app.cropgrowth.core.data.LotInfo.nextDue(store, lot))
+        assertEquals(50, app.cropgrowth.core.data.LotInfo.gpsToleranceM(store, store.get("l9")!!))
+    }
+
+    @Test fun boundary_text_is_parsed_safely() {
+        assertEquals(0, app.cropgrowth.core.data.corners("").size)
+        assertEquals(0, app.cropgrowth.core.data.corners(";;;,,,;abc,def;999,999;11").size)
+        assertEquals(2, app.cropgrowth.core.data.corners("11.0,77.0;NaN,77;11.1,77.1;Infinity,1").size)
+    }
+
     @Test fun hostile_server_rows_cannot_overwrite_unsynced_work() = runBlocking {
         store.put(Kind.GROWER, "g1", null, mapOf("G01" to "Mine, not synced", "G02" to "V", "G03" to "D", "G04" to "TN", "G06" to "true"))
         reply = { r ->

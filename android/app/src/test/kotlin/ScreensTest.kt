@@ -137,6 +137,59 @@ class ScreensTest {
         tap("Harvest"); sees("Plow down done")
     }
 
+    @Test fun a_crop_this_app_version_does_not_know_opens_everywhere() {
+        seed()
+        store.put(Kind.HYBRID, "h9", null, mapOf("crop" to "pumpkin", "name" to "PK-1", "method" to "hand"), synced = true)
+        store.put(Kind.LOT, "l9", "p1", store.get("l1")!!.values + mapOf("C03" to "pumpkin", "C04" to "h9", "C11" to "P26-ZZZZ", "status" to "bogus", "stage_days" to "{broken", "day0" to "not-a-date"), synced = true)
+        show { VisitsScreen(store, {}, {}) }
+        ui.waitForIdle()
+    }
+
+    @Test fun unknown_crop_lot_detail_and_visit_open() {
+        seed()
+        store.put(Kind.HYBRID, "h9", null, mapOf("crop" to "pumpkin", "name" to "PK-1", "method" to "hand"), synced = true)
+        store.put(Kind.LOT, "l9", "p1", store.get("l1")!!.values + mapOf("C03" to "pumpkin", "C04" to "h9", "C11" to "P26-ZZZZ"), synced = true)
+        show { VisitScreen(store, "l9", {}) {} }
+        sees("New visit")
+    }
+
+    @Test fun unknown_crop_lot_detail_opens() {
+        seed()
+        store.put(Kind.LOT, "l9", "p1", store.get("l1")!!.values + mapOf("C03" to "pumpkin", "C04" to "missing-hybrid", "C11" to "P26-ZZZZ", "status" to ""), synced = true)
+        show { LotDetailScreen(store, "l9", "officer", {}, {}, {}, {}, {}) }
+        sees("P26-ZZZZ")
+    }
+
+    @Test fun dangling_links_do_not_crash_grower_screens() {
+        store.put(Kind.GROWER, "g7", null, mapOf("G01" to "Orphan", "G02" to "V", "G03" to "D", "G04" to "TN", "G06" to "true", "G17" to "organiser-that-was-deleted"))
+        store.put(Kind.PLOT, "p7", "g7", mapOf("P01" to "", "P03" to "", "boundary" to ";;,;abc,def;999,999"))
+        store.put(Kind.LOT, "l7", "p7", mapOf("C11" to "", "C04" to ""))
+        show { GrowerDetailScreen(store, "g7", {}, {}, {}, {}) }
+        sees("Orphan")
+    }
+
+    @Test fun duplicate_codes_are_refused_on_the_phone() {
+        store.put(Kind.ORGANISER, "o1", null, mapOf("O01" to "015", "O02" to "Ravi", "O06" to "Gobi", "O10" to "Erode", "O11" to "TN"))
+        show { AddOrganiserScreen(store, {}) { done++ } }
+        type("Organiser code", "015"); type("Organiser name", "Copy"); type("Village", "Gobi"); type("District", "Erode"); tap("TN")
+        tap("Save organiser")
+        assertEquals(1, store.list(Kind.ORGANISER).size); sees("That code is taken")
+    }
+
+    @Test fun duplicate_farmer_code_and_bad_email_are_refused() {
+        store.put(Kind.GROWER, "g1", null, mapOf("G01" to "First", "G02" to "V", "G03" to "D", "G04" to "TN", "G06" to "true", "G08" to "TS0042"))
+        show { AddGrowerScreen(store, {}) { done++ } }
+        type("Grower name", "Second"); type("Village", "B"); type("District", "C"); tap("KA"); tap("Yes")
+        type("Farmer code · optional", "TS0042"); type("Email · optional", "not-an-email")
+        tap("Save grower")
+        assertEquals(1, store.list(Kind.GROWER).size); sees("Not an email address")
+    }
+
+    @Test fun new_lot_for_a_missing_plot_does_not_crash() {
+        show { NewLotScreen(store, "no-such-plot", {}) { done++ } }
+        sees("New lot")
+    }
+
     @Test fun add_plot_needs_a_gps_pin_and_a_new_name() {
         seed()
         show { AddPlotScreen(store, "g1", {}) { done++ } }

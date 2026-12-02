@@ -47,7 +47,7 @@ fun VisitsScreen(store: Store, onOpenLot: (String) -> Unit, bottomBar: @Composab
 
     @Composable
     fun row(lot: Record, due: LocalDate) {
-        val crop = Templates.CROP_LABEL[LotInfo.crop(store, lot)].orEmpty()
+        val crop = Templates.label(LotInfo.crop(store, lot))
         val stage = Templates.STAGE_LABEL[LotInfo.suggestedStage(store, lot)].orEmpty()
         val isLate = Rules.overdue(today, due)
         val days = Rules.daysLate(today, due)
@@ -135,7 +135,7 @@ fun VisitScreen(store: Store, lotId: String, onBack: () -> Unit, onDone: () -> U
                 store.put(Kind.VISIT, id, lotId, if (Rules.overrideNeedsReason(stage, suggested)) keep else keep - "V04")
                 if (!values["CN02"].isNullOrBlank()) store.put(Kind.NOTE, store.newId(), id, mapOf("CN01" to values["CN01"].orEmpty(), "CN02" to values["CN02"].orEmpty()))
                 // Day 0 comes from the transplant (N03) or sowing (S01) date, the first time it is recorded.
-                val day0 = values[Templates.crops.getValue(crop).day0Field]
+                val day0 = values[Templates.template(crop).day0Field]
                 if (!day0.isNullOrBlank() && lot["day0"].isBlank()) {
                     val extra = if (lot.synced) mapOf("day0" to day0, "day0_push" to "1") else mapOf("day0" to day0)
                     store.put(Kind.LOT, lot.id, lot.parentId, lot.values + extra, synced = lot.synced)

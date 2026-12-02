@@ -74,6 +74,25 @@ class NegativeRulesTest {
         assertTrue("PD02" in Rules.validate(pd, mapOf("PD01" to "true", "PD02" to "not a date")))
     }
 
+    @Test fun lot_id_refuses_bad_codes() {
+        val ok = { h: String, o: String, f: String, n: Int -> Rules.lotId("01", "2026", "HP", h, o, f, n) }
+        assertEquals("0126HP1234015TS00421", ok("1234", "015", "TS0042", 1))
+        for ((h, o, f) in listOf(Triple("12a4", "015", "TS0042"), Triple("1234", "o15", "TS0042"), Triple("1234", "015", "ts0042"), Triple("1234", "015", "TS 042"),
+            Triple("१२३४", "015", "TS0042"), Triple("12345", "015", "TS0042"), Triple("1234", "015", "TS0042X"), Triple("", "", "")))
+            assertNull(ok(h, o, f, 1), "accepted $h/$o/$f")
+        assertNull(ok("1234", "015", "TS0042", 0)); assertNull(ok("1234", "015", "TS0042", 100)); assertNull(ok("1234", "015", "TS0042", -1))
+        assertNull(Rules.lotId("01", "26", "HP", "1234", "015", "TS0042", 1))          // year must be 4 digits
+        assertEquals("-", Rules.shortLotId("", "", ""))                               // never crashes on empty input
+    }
+
+    @Test fun unknown_crop_never_crashes() {
+        assertEquals("nursery", Templates.firstStage("pumpkin"))
+        assertTrue(Templates.stageOrder("pumpkin").size == 5)
+        assertEquals("pumpkin", Templates.cropKey("Pumpkin")); assertEquals("bitter_gourd", Templates.cropKey("bitter GOURD"))
+        assertTrue(Templates.template("pumpkin").stages.isNotEmpty())                    // a safe default, not an exception
+        assertTrue(Fields.group("crossing", "pumpkin").none { it.id == "X05" })          // crop-specific fields stay hidden
+    }
+
     @Test fun ratios() {
         val nursery = Fields.get("N05")
         for (v in listOf("4", "4:", ":1", "0:1", "4:0", "a:b", "4:1:1", "-4:1")) assertTrue("N05" in Rules.validate(nursery, mapOf("N05" to v)), "N05 accepted '$v'")

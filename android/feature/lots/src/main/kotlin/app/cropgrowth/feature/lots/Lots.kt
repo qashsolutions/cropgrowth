@@ -84,7 +84,7 @@ fun LotDetailScreen(
 
     Page(lot["C11"], onBack = onBack, subtitle = LotInfo.title(store, lot)) {
         Card {
-            IconLine(AppIcons.Leaf, "${Templates.CROP_LABEL[crop]} · ${LotInfo.hybridName(store, lot)} · ${lot["C01"]} ${lot["C02"]}", bold = true)
+            IconLine(AppIcons.Leaf, "${Templates.label(crop)} · ${LotInfo.hybridName(store, lot)} · ${lot["C01"]} ${lot["C02"]}", bold = true)
             IconLine(AppIcons.Clock, if (day == null) "Day 0 not set yet" else "Day $day · ${Templates.STAGE_LABEL[stage]}")
             if (Rules.overdue(today, due)) IconLine(AppIcons.Alert, "Visit ${Rules.daysLate(today, due)} days late", Palette.Warn, bold = true)
             else IconLine(AppIcons.Calendar, "Next visit ${showDate(due.toString())}")
