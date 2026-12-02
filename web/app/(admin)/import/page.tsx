@@ -152,7 +152,7 @@ export default function Import() {
       if (e) { setBusy(false); setError(`${done} rows saved, then it stopped. ${e.message.includes('duplicate') ? 'A row is already saved.' : e.message}`); return; }
       done += batch.length;
     }
-    setBusy(false); reset(); setNote(`${done} rows saved.`);
+    setBusy(false); reset(); setNote(`${done} ${done === 1 ? 'row' : 'rows'} saved.`);
   }
 
   function template() {
@@ -194,9 +194,9 @@ export default function Import() {
         <>
           <h2><Icon name="list" size={16} />{fileName}</h2>
           <div className="row">
-            <span className="tag" style={{ color: 'var(--grn)' }}><Icon name="check" />{good.length} rows ready</span>
-            {bad.length > 0 && <span className="tag" style={{ color: 'var(--warn)' }}><Icon name="alert" />{bad.length} rows will be skipped</span>}
-            <button className="btn" disabled={busy || good.length === 0 || !ids} onClick={save}><Icon name="up" />Import {good.length} rows</button>
+            <span className="tag" style={{ color: 'var(--grn)' }}><Icon name="check" />{good.length} {good.length === 1 ? 'row' : 'rows'} ready</span>
+            {bad.length > 0 && <span className="tag" style={{ color: 'var(--warn)' }}><Icon name="alert" />{bad.length} {bad.length === 1 ? 'row' : 'rows'} will be skipped</span>}
+            <button className="btn" disabled={busy || good.length === 0 || !ids} onClick={save}><Icon name="up" />Import {good.length} {good.length === 1 ? 'row' : 'rows'}</button>
             <button className="btn ghost" disabled={busy} onClick={reset}><Icon name="x" />Cancel</button>
           </div>
           {bad.length > 0 && (
