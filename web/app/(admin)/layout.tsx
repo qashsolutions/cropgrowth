@@ -16,6 +16,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const path = usePathname();
   const [access, setAccess] = useState<Access | 'loading'>('loading');
+  const [menu, setMenu] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -50,8 +51,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   return (
     <div className="shell">
-      <nav className="side">
-        <Link href="/" className="brand" style={{ minHeight: 0, textDecoration: 'none' }}>Cropgrowth</Link>
+      <nav className={`side${menu ? ' open' : ''}`} aria-label="Main">
+        <div className="side-top">
+          <Link href="/" className="brand" style={{ minHeight: 0, textDecoration: 'none' }}>Cropgrowth</Link>
+          <button type="button" className="btn ghost menu-btn" aria-expanded={menu} aria-controls="side-items" onClick={() => setMenu(!menu)}>
+            <Icon name={menu ? 'x' : 'menu'} />{menu ? 'Close' : 'Menu'}
+          </button>
+        </div>
+        <div className="side-items" id="side-items" onClick={(e) => { if ((e.target as HTMLElement).closest('a')) setMenu(false); }}>
         {access.superadmin && (
           <>
             <Link href="/owner" className={path === '/owner' ? 'on' : ''}><Icon name="building" size={20} />Companies</Link>
@@ -67,6 +74,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <button className="btn ghost" style={{ margin: '8px 12px 0' }} onClick={async () => { await signOut(); router.replace('/login'); }}>
           <Icon name="out" />Sign out
         </button>
+        </div>
       </nav>
       <main className="main"><AccessContext.Provider value={access}>{children}</AccessContext.Provider></main>
     </div>
