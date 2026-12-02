@@ -94,3 +94,25 @@ tr:last-child td { border-bottom: 0; }
 /* ---------- Public site: three-across grid and "with the app" tag ---------- */
 @media (min-width: 860px) { .mk-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .mk-tag { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 8px; padding: 3px 10px; border-radius: 999px; background: var(--soft); color: var(--mut); font-size: 12px; font-weight: 600; }
+
+/* ---------- Public site: help search and questions ---------- */
+.mk-sec, .mk-faq section, .mk-faq details { scroll-margin-top: 84px; }
+.mk-search { position: relative; margin-bottom: 28px; }
+.mk-search-box { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px; background: #fff; border: 1px solid #8E998B; border-radius: 12px; color: var(--mut); }
+.mk-search-box:focus-within { outline: 2px solid var(--grn); outline-offset: 1px; }
+.mk-search-box input { flex: 1; height: 48px; padding: 0; border: 0; background: none; outline: none; font-size: 16px; }
+.mk-hits { position: absolute; z-index: 4; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(20,32,26,.12); }
+.mk-hits li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 44px; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 15px; }
+.mk-hits li.on, .mk-hits li.none:hover { background: var(--soft); }
+.mk-hits li svg { color: var(--grn); }
+.mk-faq { display: flex; flex-direction: column; gap: 28px; }
+.mk-faq h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 17px; }
+.mk-faq h3 svg { color: var(--grn); }
+.mk-faq details { border-top: 1px solid var(--line); }
+.mk-faq details:last-child { border-bottom: 1px solid var(--line); }
+.mk-faq summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; font-weight: 600; }
+.mk-faq summary::-webkit-details-marker { display: none; }
+.mk-faq summary svg { flex: none; color: var(--mut); transition: transform .15s; }
+.mk-faq details[open] summary svg { transform: rotate(45deg); }
+.mk-faq details p { margin: 0 0 16px; color: var(--mut); max-width: 62ch; }
+.mk-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

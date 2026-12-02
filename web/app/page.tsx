@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { Icon } from '@/components/Icon';
+import { Help } from '@/components/Help';
+import { AskForm } from '@/components/AskForm';
 import { Phone } from '@/components/Phone';
 
 const VALUE = [
@@ -68,6 +70,7 @@ export default function Home() {
             <a href="#features">Features</a>
             <a href="#pricing">Pricing</a>
             <a href="#api">API</a>
+            <a href="#help">Help</a>
             <Link href="/users" className="btn ghost" style={{ minHeight: 44 }}><Icon name="user" />Sign in</Link>
           </nav>
         </div>
@@ -80,7 +83,7 @@ export default function Home() {
             <h1>Know every seed plot, every week.</h1>
             <p className="mk-lead">Your field officers record each visit on their phone. You see every lot, every late visit and every risk in one place.</p>
             <div className="mk-cta">
-              <a href="#pricing" className="btn"><Icon name="list" />See pricing</a>
+              <a href="#ask" className="btn"><Icon name="check" />Try free for a month</a>
               <a href="#how" className="btn ghost"><Icon name="phone" />See how it works</a>
             </div>
             <span className="hint">Built for vegetable crops. We start with Tomato, Chilli and Okra.</span>
@@ -198,6 +201,21 @@ export default function Home() {
           </div>
         </section>
 
+        <section className="mk-sec alt" id="help" aria-labelledby="help-h">
+          <div className="mk-wrap" style={{ maxWidth: 820 }}>
+            <h2 className="big" id="help-h">Questions, answered.</h2>
+            <p className="mk-lead" style={{ marginBottom: 24 }}>Type a word. Pick a result. We take you there.</p>
+            <Help />
+          </div>
+        </section>
+
+        <section className="mk-sec" id="ask" aria-labelledby="ask-h">
+          <div className="mk-wrap" style={{ maxWidth: 820 }}>
+            <h2 className="big" id="ask-h">Ask us. Or try it free.</h2>
+            <p className="mk-lead" style={{ marginBottom: 24 }}>Ask a question or request a feature. You can always try the app free for a month.</p>
+            <AskForm />
+          </div>
+        </section>
       </main>
 
       <footer className="mk-foot">

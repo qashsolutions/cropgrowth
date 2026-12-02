@@ -47,3 +47,7 @@
 | 2026-12-01 | Stay on the free Supabase and Vercel plans for now | Owner's call, to keep costs near zero | Known limits: Vercel's free plan is for non-commercial use; free Supabase pauses after a week idle and has no backups |
 | 2026-12-01 | Seasonal plan includes 1 admin and up to 3 field officers | Owner's call | On the public page |
 | 2026-12-01 | Pilot request form and its section removed from the public page | Owner's call | Done. The form component, the `pilot_requests` table and the owner's list stay (additive-only rule). The page now has no way for a visitor to contact us |
+| 2026-12-01 | Public page gets a Help section: questions come from the `faqs` table, edited by the product owner on a new Help page | Owner asked for questions driven from the app, not hardcoded | Built. 13 checks passed. 19 starting questions seeded |
+| 2026-12-01 | Help search with autocomplete is plain word matching in the browser; picking a result jumps to that question, topic or page section | Owner asked. No AI at runtime (hard rule 1) | Built |
+| 2026-12-01 | "Ask us" form: question, feature request or free month. Stored in `pilot_requests` with new `kind` and `done` columns | Owner asked. Additive change; no new table | Built. Hidden trap field plus a cap of 30 messages an hour |
+| 2026-12-01 | `faqs` has no `company_id` | It is platform content, like `platform_admins` and `pilot_requests`; hard rule 3 is about company data | Owner to confirm the exception |

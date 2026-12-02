@@ -7,9 +7,10 @@ type Company = {
   id: string; name: string; plan: string; officer_seat_limit: number; admin_seat_limit: number; suspended: boolean;
   officers_used: number; admins_used: number; open_flags: number; active_lots: number;
 };
-type Pilot = { id: string; name: string; company: string; email: string; officers: number | null; message: string | null; created_at: string };
+type Pilot = { id: string; name: string; company: string; email: string; officers: number | null; message: string | null; created_at: string; kind: string; done: boolean };
 type Flag = { id: string; company: string; kind: string; message: string; created_at: string; resolved: boolean };
 
+const ASK: Record<string, string> = { pilot: 'Pilot', question: 'Question', feature: 'Feature', trial: 'Free month' };
 const PLANS = ['pilot', 'starter', 'growth', 'enterprise'];
 const KIND: Record<string, string> = { sharing: 'Sharing', off_site: 'Off site', device_changes: 'Phone changes', rule: 'Rule', workload: 'Workload' };
 
@@ -123,18 +124,24 @@ export default function Owner() {
       </div>
       <span className="hint">Seats count people plus open invites.</span>
 
-      <h2><Icon name="mail" size={16} />Pilot requests from the website</h2>
+      <h2><Icon name="mail" size={16} />Messages from the website</h2>
       <div className="tablebox">
         <table>
-          <thead><tr><th>When</th><th>Name</th><th>Company</th><th>Email</th><th>Officers</th><th>Note</th></tr></thead>
+          <thead><tr><th>When</th><th>Type</th><th>Name</th><th>Company</th><th>Email</th><th>Message</th><th>State</th></tr></thead>
           <tbody>
             {pilots.map((x) => (
               <tr key={x.id}>
-                <td>{new Date(x.created_at).toLocaleString()}</td><td>{x.name}</td><td>{x.company}</td>
-                <td>{x.email}</td><td>{x.officers ?? ''}</td><td style={{ whiteSpace: 'normal' }}>{x.message ?? ''}</td>
+                <td>{new Date(x.created_at).toLocaleString()}</td><td>{ASK[x.kind] ?? x.kind}</td><td>{x.name}</td><td>{x.company}</td>
+                <td>{x.email}</td><td style={{ whiteSpace: 'normal' }}>{x.message ?? ''}</td>
+                <td>
+                  <button className="btn ghost" style={{ minHeight: 36 }} disabled={busy}
+                    onClick={() => run(() => db.rpc('sa_mark_request', { p_id: x.id, p_done: !x.done }))}>
+                    <Icon name={x.done ? 'check' : 'clock'} size={16} />{x.done ? 'Done' : 'Open'}
+                  </button>
+                </td>
               </tr>
             ))}
-            {loaded && pilots.length === 0 && <tr><td colSpan={6} className="hint">No requests yet.</td></tr>}
+            {loaded && pilots.length === 0 && <tr><td colSpan={7} className="hint">No messages yet.</td></tr>}
           </tbody>
         </table>
       </div>

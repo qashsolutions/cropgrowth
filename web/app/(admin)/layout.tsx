@@ -53,7 +53,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <nav className="side">
         <Link href="/" className="brand" style={{ minHeight: 0, textDecoration: 'none' }}>Cropgrowth</Link>
         {access.superadmin && (
-          <Link href="/owner" className={path === '/owner' ? 'on' : ''}><Icon name="building" size={20} />Companies</Link>
+          <>
+            <Link href="/owner" className={path === '/owner' ? 'on' : ''}><Icon name="building" size={20} />Companies</Link>
+            <Link href="/help" className={path === '/help' ? 'on' : ''}><Icon name="help" size={20} />Help</Link>
+          </>
         )}
         {isOfficer && <Link href="/lots" className={path === '/lots' ? 'on' : ''}><Icon name="chart" size={20} />My lots</Link>}
         {isAdmin && MENU.map(([href, label, icon]) => (
