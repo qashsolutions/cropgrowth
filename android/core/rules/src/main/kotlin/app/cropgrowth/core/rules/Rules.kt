@@ -59,6 +59,46 @@ object Rules {
         return if (order.indexOf(target) > order.indexOf(current)) target else current
     }
 
+    /** R12. Area in square metres inside the walked corners (lat, lng), by the shoelace formula. Null under 3 corners. */
+    fun boundaryAreaM2(corners: List<Pair<Double, Double>>): Double? {
+        if (corners.size < 3 || corners.any { !it.first.isFinite() || !it.second.isFinite() }) return null
+        val r = 6371000.0
+        val lat0 = Math.toRadians(corners.map { it.first }.average())
+        val xy = corners.map { (lat, lng) -> r * cos(lat0) * Math.toRadians(lng) to r * Math.toRadians(lat) }
+        var total = 0.0
+        for (i in xy.indices) { val (x1, y1) = xy[i]; val (x2, y2) = xy[(i + 1) % xy.size]; total += x1 * y2 - x2 * y1 }
+        return Math.round(Math.abs(total) / 2 * 10) / 10.0
+    }
+    val M2_PER_UNIT = mapOf("acre" to 4046.8564224, "gunta" to 101.17141056, "cent" to 40.468564224, "hectare" to 10000.0)
+    fun areaIn(m2: Double, unit: String): Double = Math.round(m2 / M2_PER_UNIT.getValue(unit) * 100) / 100.0
+
+    /** R13. The date each stage starts, and the harvest window. Empty when day 0 is not known. */
+    fun stageStarts(day0: LocalDate?, stages: Map<String, IntRange>): Map<String, LocalDate> =
+        if (day0 == null) emptyMap() else stages.filterValues { !it.isEmpty() }.mapValues { day0.plusDays(it.value.first.toLong()) }
+    fun harvestWindow(day0: LocalDate?, stages: Map<String, IntRange>, firstPicking: LocalDate? = null): Pair<LocalDate, LocalDate>? {
+        val range = stages["harvest"]?.takeIf { !it.isEmpty() } ?: return null
+        if (day0 == null) return null
+        return (firstPicking ?: day0.plusDays(range.first.toLong())) to day0.plusDays(range.last.toLong())
+    }
+
+    /**
+     * R14. Projected seed yield and what it rests on: seed received, else the pre-harvest estimate,
+     * else expected yield times the company's past ratio (only with 3 or more past records), else expected yield.
+     */
+    fun projectedKg(received: Double?, estimate: Double?, expected: Double?, pastRatio: Double?, pastRecords: Int): Pair<Double, String>? {
+        fun round1(v: Double) = Math.round(v * 10) / 10.0
+        return when {
+            received != null -> round1(received) to "received"
+            estimate != null -> round1(estimate) to "estimate"
+            expected != null && pastRatio != null && pastRecords >= 3 -> round1(expected * pastRatio) to "history"
+            expected != null -> round1(expected) to "expected"
+            else -> null
+        }
+    }
+
+    /** R15. Parent seed left: stock minus what was issued. Null when no stock figure was entered. */
+    fun seedBalance(stockG: Double?, issuedG: List<Double>): Double? = stockG?.let { it - issuedG.sum() }
+
     /** R10. The author may edit a visit until it has synced. */
     fun canEditVisit(isAuthor: Boolean, synced: Boolean) = isAuthor && !synced
 

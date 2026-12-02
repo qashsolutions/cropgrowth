@@ -8,7 +8,9 @@ import app.cropgrowth.core.data.Kind
 import app.cropgrowth.core.data.LotInfo
 import app.cropgrowth.core.data.Store
 import app.cropgrowth.core.data.corners
+import app.cropgrowth.core.rules.Rules
 import app.cropgrowth.core.ui.ActionButton
+import app.cropgrowth.core.ui.Palette
 import app.cropgrowth.core.ui.AppIcons
 import app.cropgrowth.core.ui.Card
 import app.cropgrowth.core.ui.ErrorLine
@@ -117,6 +119,8 @@ fun AddPlotScreen(store: Store, growerId: String, onBack: () -> Unit, onDone: ()
             GpsButton("Add corner here", if (count == 0) null else if (count == 1) "1 corner saved" else "$count corners saved") { fix ->
                 set("boundary", listOf(values["boundary"].orEmpty(), "${fix.lat},${fix.lng}").filter { it.isNotBlank() }.joinToString(";"))
             }
+            // Rule R12: the area inside the corners, so the officer can compare it with the area the grower gave.
+            Rules.boundaryAreaM2(corners(values["boundary"].orEmpty()))?.let { IconLine(AppIcons.Check, "Walked area: about ${Rules.areaIn(it, "acre")} acres", Palette.Green, bold = true) }
             ErrorLine(problems["P07"])
         }) { values ->
         store.put(Kind.PLOT, store.newId(), growerId, values)

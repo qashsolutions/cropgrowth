@@ -8,9 +8,10 @@ import { supabase } from '@/lib/supabase';
 import { AccessContext } from '@/lib/access-context';
 
 const MENU = [
+  ['/insights', 'Insights', 'trend'], ['/plan', 'Plan', 'target'],
   ['/users', 'Users', 'user'],
   ['/organisers', 'Organisers', 'pin'], ['/templates', 'Templates', 'list'], ['/hybrids', 'Hybrids', 'leaf'],
-  ['/lots', 'Lots', 'chart'], ['/rules', 'Rules', 'rule'], ['/export', 'Export', 'down'], ['/settings', 'Settings', 'gear'],
+  ['/lots', 'Lots', 'chart'], ['/rules', 'Rules', 'rule'], ['/import', 'Import', 'up'], ['/export', 'Export', 'down'], ['/settings', 'Settings', 'gear'],
 ] as const;
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

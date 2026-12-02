@@ -4,10 +4,13 @@ Read these before any change. They come from the product spec.
 
 ## Scope
 - Version 1 only: organisers, growers, plots, lots, weekly visits, pickings, seed receipt,
-  lab result, admin web, rule builder, licence guardrails.
+  lab result, admin web, rule builder, licence guardrails, production targets, parent seed
+  balance, crop calendar, area from walked corners, projection, insights charts, spreadsheet import.
 - Crops: 11 vegetable crops. Tomato, chilli and okra come first; the other eight have draft stage days.
-- Out: sales, inventory, payments, grower logins, other languages, imagery,
-  analytics dashboards, public API, iOS. Put new ideas in `docs/later.md`.
+- Out: sales, inventory beyond parent seed balance, payments, grower logins, other languages,
+  imagery, weather, public API, iOS. Put new ideas in `docs/later.md`.
+- Insights and projections are fixed sums over the company's own records (rules R12 to R15).
+  Never call them a forecast or AI. Charts use `web/components/Bars.tsx` and its fixed colour order.
 
 ## Hard rules
 1. No AI or ML call at runtime. Calculations are the rules in `spec/rules.md`.
@@ -39,4 +42,6 @@ Log every override with who and when. Units and required flags are admin-only.
 - Requiring face or fingerprint differs by phone model.
 - The Android app is tested on a simulated Android only, never on a real phone or emulator.
 - Phone sign-in needs the 6-digit code in the Supabase email template.
+- Insights, Plan and Import pages have not been seen with real company data.
+- Import has not been tried with a file saved by Microsoft Excel itself.
 - Stage days for the eight newer crops, and the crop and season codes, await the seed company.

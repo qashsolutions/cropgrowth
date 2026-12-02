@@ -227,6 +227,7 @@ class ScreensTest {
         seed()
         show { LotDetailScreen(store, "l1", "officer", {}, {}, {}, {}, {}) }
         sees("T26-AAAA"); sees("Day 52"); sees("Crossing"); sees("New visit"); sees("Record picking"); sees("No visits yet")
+        sees("Pre-harvest from"); sees("Harvest ")          // the calendar lines (rule R13)
         assertEquals("An officer is not offered lab entry", 0, ui.onAllNodesWithText("Lab result").fetchSemanticsNodes().size)
     }
 

@@ -49,9 +49,13 @@ C08,lot,Male seed issued g,number,>0,M,all
 C09,lot,Contracted area,number,<=P03,M,all
 C10,lot,Expected seed yield kg,number,,O,all
 C11,lot,Lot ID,text,generated,Auto,all
+C12,lot,Seed issue date,date,,O,all
 HY01,hybrid,Hybrid code,text,4 digits,O,all
 HY02,hybrid,Female line code,text,4 alnum,O,all
 HY03,hybrid,Male line code,text,4 alnum,O,all
+PL01,parent_lot,Parent seed quantity g,number,>=0,O,all
+TG01,target,Target area,number,>0,O,all
+TG02,target,Target seed kg,number,>0,O,all
 V01,visit,Visit date and time,datetime,,Auto,all
 V02,visit,GPS check-in,location,compared with P02,Auto,all
 V03,visit,Stage,enum,suggested by R2,M,all

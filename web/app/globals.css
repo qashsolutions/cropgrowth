@@ -143,3 +143,15 @@ tr:last-child td { border-bottom: 0; }
   table { font-size: 11px; }
   h1 { font-size: 20px; }
 }
+
+/* ---------- Charts ---------- */
+.chart { margin: 0; display: flex; flex-direction: column; gap: 10px; flex: 1 1 420px; min-width: 0; }
+.chart figcaption { font-weight: 600; }
+.chart .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--ink); }
+.chart .legend span { display: inline-flex; align-items: center; gap: 6px; }
+.chart .legend i { width: 12px; height: 12px; border-radius: 3px; }
+.chart .tip { position: absolute; pointer-events: none; padding: 6px 10px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 12px; white-space: nowrap; z-index: 3; }
+.chart details summary { cursor: pointer; font-size: 13px; color: var(--mut); min-height: 32px; display: flex; align-items: center; }
+.chart details table { font-size: 13px; }
+.chart details th, .chart details td { padding: 6px 10px; }
+@media print { .chart details > * { display: revert; } .chart .tip { display: none; } }

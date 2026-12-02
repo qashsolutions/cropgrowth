@@ -88,13 +88,48 @@ class RulesTest {
         assertTrue(Fields.group("sowing", "cucumber").isNotEmpty()); assertTrue(Fields.group("nursery", "cucumber").isEmpty())
     }
 
+    @Test fun r12_area_from_boundary() {
+        val square = listOf(11.000 to 77.000, 11.000 to 77.001, 11.001 to 77.001, 11.001 to 77.000)
+        assertEquals(12137.1, Rules.boundaryAreaM2(square))
+        assertEquals(3.0, Rules.areaIn(12137.1, "acre"))
+        assertEquals(12137.1, Rules.boundaryAreaM2(square.reversed()))          // walking the other way round gives the same area
+        assertNull(Rules.boundaryAreaM2(square.take(2)))
+        assertNull(Rules.boundaryAreaM2(listOf(11.0 to 77.0, Double.NaN to 77.0, 11.1 to 77.1)))
+        assertEquals(0.0, Rules.boundaryAreaM2(listOf(11.0 to 77.0, 11.0 to 77.0, 11.0 to 77.0)))   // three taps on one spot
+    }
+
+    @Test fun r13_crop_calendar() {
+        val day0 = LocalDate.of(2026, 10, 10)
+        val starts = Rules.stageStarts(day0, tomato.stages)
+        assertEquals(LocalDate.of(2026, 11, 9), starts["crossing"]); assertEquals(LocalDate.of(2026, 12, 20), starts["preharvest"])
+        assertEquals(LocalDate.of(2027, 1, 3) to LocalDate.of(2027, 2, 7), Rules.harvestWindow(day0, tomato.stages))
+        assertEquals(LocalDate.of(2026, 12, 28), Rules.harvestWindow(day0, tomato.stages, LocalDate.of(2026, 12, 28))!!.first)   // PH03 wins
+        assertTrue(Rules.stageStarts(null, tomato.stages).isEmpty()); assertNull(Rules.harvestWindow(null, tomato.stages))
+        assertNull(Rules.harvestWindow(day0, emptyMap()))
+    }
+
+    @Test fun r14_projected_yield() {
+        assertEquals(19.2 to "history", Rules.projectedKg(null, null, 24.0, 0.80, 3))
+        assertEquals(22.0 to "estimate", Rules.projectedKg(null, 22.0, 24.0, 0.80, 3))
+        assertEquals(18.0 to "received", Rules.projectedKg(18.0, 22.0, 24.0, 0.80, 3))
+        assertEquals(24.0 to "expected", Rules.projectedKg(null, null, 24.0, 0.80, 2))      // too little history to lean on
+        assertEquals(24.0 to "expected", Rules.projectedKg(null, null, 24.0, null, 9))
+        assertNull(Rules.projectedKg(null, null, null, 0.8, 9))
+    }
+
+    @Test fun r15_seed_balance() {
+        assertEquals(300.0, Rules.seedBalance(500.0, listOf(120.0, 80.0)))
+        assertNull(Rules.seedBalance(null, listOf(120.0)))
+        assertEquals(-20.0, Rules.seedBalance(100.0, listOf(120.0)))      // more issued than stock shows as a shortfall, not zero
+    }
+
     @Test fun r10_edit_window() {
         assertTrue(Rules.canEditVisit(isAuthor = true, synced = false))
         assertFalse(Rules.canEditVisit(isAuthor = true, synced = true))
     }
 
     @Test fun spec_files_load() {
-        assertEquals(126, Fields.all.size)
+        assertEquals(130, Fields.all.size)
         assertEquals(11, Templates.crops.size)
         assertEquals(listOf("tomato", "chilli", "okra"), Templates.crops.keys.take(3))
         assertEquals(Templates.crops.keys, Templates.CROP_LABEL.keys)

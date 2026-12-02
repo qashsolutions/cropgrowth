@@ -52,3 +52,45 @@ four characters (for example `T26-A1B2`).
 | Seed collection, final seed yield | Seed receipt, with % of the estimate (R6) |
 
 Sweet corn and onion are not hand-crossed, so the flower and fruit counts (X03 to X07, X10) do not apply to them.
+
+## Added 2 December 2026: area, calendar and projections
+
+These are fixed sums. No AI. Each has one worked example that both the phone and the server are tested against.
+
+### R12. Area from the walked boundary
+Take the corners in order. Treat the plot as flat (it is small): one degree of latitude is 111,194.93 m,
+and one degree of longitude is that times the cosine of the plot's middle latitude. Area is half the
+absolute sum of (x1*y2 - x2*y1) around the corners (the shoelace formula).
+1 acre = 4,046.86 m2. 1 gunta = 101.17 m2. 1 cent = 40.47 m2. 1 hectare = 10,000 m2.
+
+Worked example: corners (11.000, 77.000), (11.000, 77.001), (11.001, 77.001), (11.001, 77.000)
+give 12,137.1 m2, which is 3.00 acres.
+Fewer than 3 corners gives no area.
+
+### R13. Crop calendar
+A stage starts on day 0 plus the stage's first day. Harvest runs from day 0 plus the first harvest day
+to day 0 plus the last harvest day. If the officer recorded an expected first picking (PH03), that date
+replaces the start of the harvest window.
+
+Worked example: tomato, day 0 on 10 Oct 2026, built-in stage days. Crossing starts 9 Nov 2026.
+Pre-harvest starts 20 Dec 2026. Harvest runs 3 Jan 2027 to 7 Feb 2027.
+No day 0 gives no dates.
+
+### R14. Projected seed yield for a lot
+Use the first of these that exists:
+1. Seed received (R01, summed): the actual figure.
+2. The newest pre-harvest estimate (PH02).
+3. Expected yield (C10) times the company's own past ratio for that crop.
+4. Expected yield (C10) as typed.
+
+The past ratio is total seed received divided by total expected yield, over finished lots of that crop
+plus any past results the company has uploaded. It is used only when there are 3 or more such records
+with both numbers; otherwise step 4 applies.
+
+Worked example: past records for tomato total 100 kg expected and 80 kg received, so the ratio is 0.80.
+A lot expecting 24 kg projects 19.2 kg. If it has an estimate of 22 kg, it projects 22 kg.
+If it has received 18 kg, it projects 18 kg.
+
+### R15. Seed balance for a parent lot
+Balance = quantity received into stock (PL01) minus seed issued to lots from that parent lot (C07 or C08).
+Worked example: 500 g in stock, lots issued 120 g and 80 g, balance 300 g. No stock figure gives no balance.

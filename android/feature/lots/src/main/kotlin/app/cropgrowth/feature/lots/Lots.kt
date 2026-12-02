@@ -24,7 +24,7 @@ import app.cropgrowth.core.ui.showDate
 import app.cropgrowth.templates.Fields
 import app.cropgrowth.templates.Templates
 
-private val LOT_FIELDS = Fields.get("C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C09", "C10")
+private val LOT_FIELDS = Fields.get("C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08", "C12", "C09", "C10")
 
 @Composable
 fun NewLotScreen(store: Store, plotId: String, onBack: () -> Unit, onDone: (String) -> Unit) {
@@ -89,6 +89,14 @@ fun LotDetailScreen(
             if (Rules.overdue(today, due)) IconLine(AppIcons.Alert, "Visit ${Rules.daysLate(today, due)} days late", Palette.Warn, bold = true)
             else IconLine(AppIcons.Calendar, "Next visit ${showDate(due.toString())}")
             fruitSet(visits)?.let { IconLine(AppIcons.Check, "Fruit set $it%") }
+            // Rule R13: the dates ahead, worked out from day 0 and the stage days.
+            val day0Date = LotInfo.dateOf(lot["day0"])
+            val stages = LotInfo.stages(store, lot)
+            val firstPick = visits.firstOrNull { it["PH03"].isNotBlank() }?.let { LotInfo.dateOf(it["PH03"]) }
+            Rules.stageStarts(day0Date, stages).filter { it.value.isAfter(today) }.entries.firstOrNull()?.let {
+                IconLine(AppIcons.Next, "${Templates.STAGE_LABEL[it.key] ?: it.key} from ${showDate(it.value.toString())}")
+            }
+            Rules.harvestWindow(day0Date, stages, firstPick)?.let { IconLine(AppIcons.Scale, "Harvest ${showDate(it.first.toString())} to ${showDate(it.second.toString())}") }
             IconLine(AppIcons.Flag, "Status: ${lot["status"].ifBlank { "active" }}")
             if (!lot.synced) IconLine(AppIcons.Sync, "Not synced yet")
         }
