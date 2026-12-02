@@ -1,0 +1,4 @@
+# Copy to local.properties (never committed) and fill in.
+# Android Studio adds sdk.dir for you.
+SUPABASE_URL=
+SUPABASE_PUBLISHABLE_KEY=
