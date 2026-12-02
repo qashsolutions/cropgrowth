@@ -1,0 +1,50 @@
+package app.cropgrowth
+
+import android.os.Bundle
+import androidx.activity.compose.setContent
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
+import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+import androidx.biometric.BiometricPrompt
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import app.cropgrowth.core.ui.CropTheme
+
+class MainActivity : FragmentActivity() {
+    private lateinit var graph: AppGraph
+    private var unlocked by mutableStateOf(false)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        graph = AppGraph(applicationContext)
+        setContent {
+            CropTheme {
+                val signedIn by graph.session.signedIn.collectAsState()
+                when {
+                    !signedIn -> SignInScreen(graph) { unlocked = true }     // a fresh sign-in counts as unlocked
+                    !unlocked -> LockScreen(::unlock)
+                    else -> AppNav(graph)
+                }
+            }
+        }
+        if (graph.session.signedIn.value) unlock()
+    }
+
+    /**
+     * Face, fingerprint or the phone's own PIN before the app opens.
+     * A phone with no screen lock at all cannot be asked, so it is let in; how strictly
+     * this can be required differs by phone model (CLAUDE.md, "Not verified yet").
+     */
+    private fun unlock() {
+        val allowed = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+        if (BiometricManager.from(this).canAuthenticate(allowed) != BiometricManager.BIOMETRIC_SUCCESS) { unlocked = true; return }
+        val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { unlocked = true }
+        })
+        prompt.authenticate(BiometricPrompt.PromptInfo.Builder().setTitle("Unlock Cropgrowth").setSubtitle("Use your face, finger or PIN").setAllowedAuthenticators(allowed).build())
+    }
+}

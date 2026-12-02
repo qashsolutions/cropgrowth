@@ -51,3 +51,9 @@
 | 2026-12-01 | Help search with autocomplete is plain word matching in the browser; picking a result jumps to that question, topic or page section | Owner asked. No AI at runtime (hard rule 1) | Built |
 | 2026-12-01 | "Ask us" form: question, feature request or free month. Stored in `pilot_requests` with new `kind` and `done` columns | Owner asked. Additive change; no new table | Built. Hidden trap field plus a cap of 30 messages an hour |
 | 2026-12-01 | `faqs` has no `company_id` | It is platform content, like `platform_admins` and `pilot_requests`; hard rule 3 is about company data | Owner to confirm the exception |
+| 2026-12-01 | Android app built: `android/`, package `app.cropgrowth`, Android 13 and newer (minSdk 33) | Owner's call: most officer phones run 13 or newer | Compiles to a debug APK; 11 rule tests pass. Never run on a device |
+| 2026-12-01 | Phone forms are drawn from `spec/fields.csv` at build time | One source of truth; a new field needs no screen change | Built |
+| 2026-12-01 | Sync sits behind `SyncEngine`; `PlainSync` (direct to Supabase) is a stand-in until PowerSync | Owner: PowerSync later, its free plan stops after a week idle | Built. Officer inserts checked against the live access rules |
+| 2026-12-01 | Phone sign-in is an emailed 6-digit code, behind `Auth` | No domain yet for passkeys or app links | Needs the code added to the Supabase email template |
+| 2026-12-01 | `set_lot_day0()` (migration 0013): an assigned officer sets day 0 once; an admin may correct it | Officers cannot update lots; day 0 is often known only at a later visit | Built, 8 checks passed |
+| 2026-12-01 | Build tools pinned to AGP 8.13.2, Kotlin 2.2.21, Compose BOM 2025.12.01 | Latest stable lines that are known to work together; AGP 9 left for a later upgrade | Android Studio will offer the upgrade |

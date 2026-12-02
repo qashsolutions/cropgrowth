@@ -1,0 +1,111 @@
+package app.cropgrowth.core.data
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+class ApiException(message: String, val code: Int = 0) : Exception(message)
+
+/**
+ * Talks to Supabase over HTTPS. Uses only the project URL and the publishable key;
+ * the database's row-level security decides what this user may read or write.
+ */
+class Api(private val baseUrl: String, private val key: String, private val session: Session) {
+    private val http = OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).writeTimeout(120, TimeUnit.SECONDS).build()
+    private val jsonType = "application/json".toMediaType()
+    val configured get() = baseUrl.startsWith("https://") && key.isNotBlank()
+
+    suspend fun sendCode(email: String) {
+        send("POST", "/auth/v1/otp", buildJsonObject { put("email", email); put("create_user", false) }.body(), auth = false)
+    }
+
+    suspend fun verify(email: String, code: String) {
+        val text = send("POST", "/auth/v1/verify", buildJsonObject { put("type", "email"); put("email", email); put("token", code) }.body(), auth = false)
+        saveTokens(Json.parseToJsonElement(text).jsonObject)
+    }
+
+    suspend fun rpc(name: String, args: JsonObject = JsonObject(emptyMap())): JsonElement {
+        val text = send("POST", "/rest/v1/rpc/$name", args.body())
+        return if (text.isBlank()) JsonNull else Json.parseToJsonElement(text)
+    }
+
+    suspend fun select(table: String, query: String = "select=*"): JsonArray =
+        Json.parseToJsonElement(send("GET", "/rest/v1/$table?$query", null)).jsonArray
+
+    /** Insert that is safe to repeat: a row already there is left alone. */
+    suspend fun insert(table: String, row: JsonObject) {
+        send("POST", "/rest/v1/$table", row.body(), prefer = "resolution=ignore-duplicates,return=minimal")
+    }
+
+    suspend fun upload(bucket: String, path: String, file: File) {
+        try {
+            send("POST", "/storage/v1/object/$bucket/$path", file.asRequestBody("image/jpeg".toMediaType()))
+        } catch (e: ApiException) {
+            if (e.code != 409 && !e.message.orEmpty().contains("exists", ignoreCase = true)) throw e   // already uploaded is fine
+        }
+    }
+
+    private fun JsonObject.body(): RequestBody = toString().toRequestBody(jsonType)
+
+    private suspend fun send(method: String, path: String, body: RequestBody?, auth: Boolean = true, prefer: String? = null): String = withContext(Dispatchers.IO) {
+        if (!configured) throw ApiException("The app is not set up. Add the server address.")
+        fun attempt(): Pair<Int, String> {
+            val b = Request.Builder().url(baseUrl.trimEnd('/') + path).header("apikey", key)
+            b.header("Authorization", "Bearer " + (if (auth) session.accessToken ?: key else key))
+            if (prefer != null) b.header("Prefer", prefer)
+            b.method(method, body)
+            try {
+                http.newCall(b.build()).execute().use { return it.code to (it.body?.string().orEmpty()) }
+            } catch (e: IOException) {
+                throw ApiException("No connection. Try again later.")
+            }
+        }
+        var (code, text) = attempt()
+        if (code == 401 && auth && refresh()) { val again = attempt(); code = again.first; text = again.second }
+        if (code !in 200..299) throw ApiException(errorText(text, code), code)
+        text
+    }
+
+    private fun refresh(): Boolean {
+        val token = session.refreshToken ?: return false
+        val req = Request.Builder().url(baseUrl.trimEnd('/') + "/auth/v1/token?grant_type=refresh_token")
+            .header("apikey", key).post(buildJsonObject { put("refresh_token", token) }.body()).build()
+        return try {
+            http.newCall(req).execute().use { r ->
+                if (!r.isSuccessful) return false
+                saveTokens(Json.parseToJsonElement(r.body?.string().orEmpty()).jsonObject); true
+            }
+        } catch (e: IOException) { false }
+    }
+
+    private fun saveTokens(o: JsonObject) {
+        session.accessToken = o["access_token"]?.jsonPrimitive?.content
+        session.refreshToken = o["refresh_token"]?.jsonPrimitive?.content
+        (o["user"] as? JsonObject)?.get("id")?.jsonPrimitive?.content?.let { session.userId = it }
+    }
+
+    private fun errorText(text: String, code: Int): String {
+        val o = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
+        val msg = listOf("message", "msg", "error_description", "error").firstNotNullOfOrNull { (o?.get(it) as? JsonPrimitive)?.content }
+        return msg ?: "Something went wrong ($code)."
+    }
+}

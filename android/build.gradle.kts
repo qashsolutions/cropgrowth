@@ -12,7 +12,7 @@ gradle.projectsEvaluated {
     allprojects.filter { it.path.startsWith(":feature:") }.forEach { feature ->
         feature.configurations.forEach { config ->
             config.dependencies.withType<ProjectDependency>().forEach { dep ->
-                val ok = dep.path.startsWith(":core:") || dep.path == ":templates"
+                val ok = dep.path.startsWith(":core:") || dep.path == ":templates" || dep.path == feature.path   // its own tests
                 if (!ok) throw GradleException(
                     "${feature.path} must not depend on ${dep.path}. Features use core and templates only."
                 )

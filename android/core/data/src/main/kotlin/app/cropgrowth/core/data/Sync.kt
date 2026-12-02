@@ -1,0 +1,184 @@
+package app.cropgrowth.core.data
+
+import app.cropgrowth.templates.Fields
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import java.io.File
+import java.time.Instant
+import java.util.UUID
+
+data class SyncReport(val sent: Int, val failed: Int, val message: String?)
+
+/**
+ * The one door between the phone's database and the server.
+ * PlainSync below is a simple stand-in. PowerSync is the planned engine; when it
+ * arrives it implements this interface and nothing else in the app changes.
+ */
+interface SyncEngine {
+    suspend fun sync(): SyncReport
+}
+
+/** How one kind of record maps to a server table: field id -> column. */
+private class Table(val name: String, val parentColumn: String?, val ownerColumn: String?, val columns: List<Pair<String, String>>)
+
+private val TABLES = mapOf(
+    Kind.GROWER to Table("growers", null, "created_by", listOf("G01" to "name", "G02" to "village", "G03" to "district", "G04" to "state", "G05" to "phone", "G06" to "consent", "G07" to "consent_at")),
+    Kind.PLOT to Table("plots", "grower_id", "created_by", listOf("P01" to "name", "lat" to "pin_lat", "lng" to "pin_lng", "acc" to "pin_accuracy_m", "P03" to "area", "P04" to "soil", "P05" to "irrigation", "P06" to "previous_crop")),
+    Kind.LOT to Table("lots", "plot_id", "created_by", listOf("C04" to "hybrid_id", "C11" to "lot_code", "C01" to "season", "C02" to "year", "C05" to "female_parent_lot_id", "C06" to "male_parent_lot_id", "C07" to "female_seed_g", "C08" to "male_seed_g", "C09" to "contracted_area", "C10" to "expected_yield_kg", "day0" to "day0", "sample_plants" to "sample_plants", "status" to "status")),
+    Kind.NOTE to Table("notes", "visit_id", null, listOf("CN01" to "category", "CN02" to "body")),
+    Kind.PICKING to Table("pickings", "lot_id", "created_by", listOf("H02" to "picking_no", "H01" to "picked_on", "H03" to "fruit_kg", "H04" to "tagged_only", "H05" to "quality")),
+    Kind.RECEIPT to Table("seed_receipts", "lot_id", "created_by", listOf("R06" to "received_at", "R03" to "received_on", "R01" to "seed_kg", "R02" to "moisture_pct", "R04" to "method", "R05" to "ferment_hours")),
+    Kind.LAB to Table("lab_results", "lot_id", "created_by", listOf("L01" to "germination_pct", "L02" to "purity_pct", "L03" to "result", "L04" to "tested_on", "L05" to "remarks")),
+)
+private val LOWER = setOf("quality", "result", "crop_condition")
+private val VISIT_COLUMNS = setOf("V01", "V03", "V04", "V05", "V06", "V12", "lat", "lng", "acc", "suggested", "on_site")
+
+private fun toServer(column: String, value: String): String = when {
+    column in LOWER -> value.lowercase()
+    column == "received_at" -> if (value.startsWith("Farm")) "farm" else "company_point"
+    else -> value
+}
+private fun fromServer(column: String, value: String): String = when {
+    column in LOWER -> value.replaceFirstChar { it.uppercase() }
+    column == "received_at" -> if (value == "farm") "Farm" else "Company point"
+    else -> value
+}
+private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+
+class PlainSync(private val api: Api, private val store: Store, private val session: Session) : SyncEngine {
+    private var sent = 0
+    private var failed = 0
+    private var firstError: String? = null
+
+    override suspend fun sync(): SyncReport {
+        sent = 0; failed = 0; firstError = null
+        if (session.companyId == null) return SyncReport(0, 0, "Sign in first.")
+        try {
+            pullLists()
+            for (kind in listOf(Kind.GROWER, Kind.PLOT, Kind.LOT)) pushSimple(kind)
+            pushDay0()
+            pushVisits()
+            for (kind in listOf(Kind.NOTE, Kind.PICKING, Kind.RECEIPT, Kind.LAB)) pushSimple(kind)
+            pullWork()
+            session.lastSync = System.currentTimeMillis()
+        } catch (e: ApiException) {
+            return SyncReport(sent, failed, e.message)
+        }
+        return SyncReport(sent, failed, firstError)
+    }
+
+    private suspend fun attempt(record: Record, work: suspend () -> Unit) {
+        try { work(); store.markSynced(record.id); sent++ }
+        catch (e: ApiException) {
+            if (e.message.orEmpty().startsWith("No connection")) throw e   // stop: nothing more will go through
+            failed++; if (firstError == null) firstError = e.message
+        }
+    }
+
+    private suspend fun pushSimple(kind: String) {
+        val table = TABLES.getValue(kind)
+        for (r in store.unsynced(kind)) attempt(r) {
+            api.insert(table.name, buildJsonObject {
+                put("id", r.id); put("company_id", session.companyId)
+                table.parentColumn?.let { put(it, r.parentId) }
+                table.ownerColumn?.let { put(it, session.userId) }
+                for ((field, column) in table.columns) r[field].takeIf { it.isNotBlank() }?.let { put(column, toServer(column, it)) }
+            })
+        }
+    }
+
+    /** Day 0 added after the lot had already synced goes up through its own server function. */
+    private suspend fun pushDay0() {
+        for (lot in store.list(Kind.LOT).filter { it.synced && it["day0_push"] == "1" }) {
+            try {
+                api.rpc("set_lot_day0", buildJsonObject { put("p_lot", lot.id); put("p_day0", lot["day0"]) })
+                store.put(Kind.LOT, lot.id, lot.parentId, lot.values - "day0_push", synced = true)
+                sent++
+            } catch (e: ApiException) {
+                if (e.message.orEmpty().startsWith("No connection")) throw e
+                failed++; if (firstError == null) firstError = e.message
+            }
+        }
+    }
+
+    /** A visit goes up as: selfie and photos first, then the visit row, then the photo rows. */
+    private suspend fun pushVisits() {
+        for (r in store.unsynced(Kind.VISIT)) attempt(r) {
+            val folder = "${session.companyId}/${r.id}"
+            val selfie = r["V12"].split("|").firstOrNull { it.isNotBlank() }?.let(::File)?.takeIf { it.exists() }
+            val selfiePath = selfie?.let { "$folder/selfie.jpg".also { path -> api.upload("visit-selfies", path, selfie) } }
+            val photos = r["V06"].split("|").filter { it.isNotBlank() }.map(::File).filter { it.exists() }
+            val paths = photos.mapIndexed { i, file -> "$folder/photo-${i + 1}.jpg".also { api.upload("visit-photos", it, file) } }
+            api.insert("visits", buildJsonObject {
+                put("id", r.id); put("company_id", session.companyId); put("lot_id", r.parentId); put("officer_id", session.userId)
+                put("visited_at", r["V01"].ifBlank { Instant.ofEpochMilli(r.createdAt).toString() })
+                r["lat"].toDoubleOrNull()?.let { put("lat", it) }
+                r["lng"].toDoubleOrNull()?.let { put("lng", it) }
+                r["acc"].toDoubleOrNull()?.let { put("accuracy_m", it) }
+                put("stage", r["V03"]); r["suggested"].takeIf { it.isNotBlank() }?.let { put("suggested_stage", it) }
+                r["V04"].takeIf { it.isNotBlank() }?.let { put("override_reason", it) }
+                put("crop_condition", r["V05"].lowercase())
+                selfiePath?.let { put("selfie_path", it) }
+                put("data", buildJsonObject {
+                    for ((key, value) in r.values) {
+                        if (key in VISIT_COLUMNS || value.isBlank()) continue
+                        val type = Fields.byId(key)?.type ?: continue          // only real field ids go in
+                        when (type) {
+                            "int", "number" -> value.toDoubleOrNull()?.let { n -> if (type == "int") put(key, n.toLong()) else put(key, n) }
+                            "bool" -> put(key, value == "true")
+                            else -> put(key, value)
+                        }
+                    }
+                })
+            })
+            for (path in paths) api.insert("visit_photos", buildJsonObject {
+                put("id", UUID.nameUUIDFromBytes(path.toByteArray()).toString())
+                put("company_id", session.companyId); put("visit_id", r.id); put("path", path)
+            })
+        }
+    }
+
+    /** Lists the admin keeps: hybrids, parent seed lots, crop settings. */
+    private suspend fun pullLists() {
+        for (row in api.select("hybrids", "select=id,crop,name,method")) row.jsonObject.let { o ->
+            store.putPulled(Kind.HYBRID, o.text("id")!!, null, mapOf("crop" to o.text("crop").orEmpty(), "name" to o.text("name").orEmpty(), "method" to o.text("method").orEmpty()))
+        }
+        for (row in api.select("parent_lots", "select=id,hybrid_id,kind,lot_number")) row.jsonObject.let { o ->
+            store.putPulled(Kind.PARENT_LOT, o.text("id")!!, o.text("hybrid_id"), mapOf("kind" to o.text("kind").orEmpty(), "lot_number" to o.text("lot_number").orEmpty()))
+        }
+        for (row in api.select("crop_templates", "select=crop,stage_days,settings")) row.jsonObject.let { o ->
+            store.putPulled(Kind.TEMPLATE, "template-" + o.text("crop"), null, mapOf(
+                "crop" to o.text("crop").orEmpty(), "stage_days" to (o["stage_days"]?.toString() ?: ""), "settings" to (o["settings"]?.toString() ?: "")))
+        }
+    }
+
+    /** Field work already on the server, e.g. after a new phone or when an admin reassigns growers. */
+    private suspend fun pullWork() {
+        for (kind in listOf(Kind.GROWER, Kind.PLOT, Kind.LOT, Kind.PICKING, Kind.RECEIPT, Kind.LAB)) {
+            val table = TABLES.getValue(kind)
+            for (row in api.select(table.name)) {
+                val o = row.jsonObject
+                val values = HashMap<String, String>()
+                for ((field, column) in table.columns) o.text(column)?.let { values[field] = fromServer(column, it) }
+                if (kind == Kind.LOT) {
+                    store.get(values["C04"].orEmpty())?.let { values["C03"] = it["crop"] }
+                    o["stage_days"]?.takeIf { it !is JsonNull }?.let { values["stage_days"] = it.toString() }
+                }
+                val id = o.text("id")!!
+                if (kind == Kind.LOT && store.get(id)?.get("day0_push") == "1") continue   // a day 0 is still waiting to go up
+                store.putPulled(kind, id, table.parentColumn?.let { o.text(it) }, values)
+            }
+        }
+        for (row in api.select("visits", "select=id,lot_id,visited_at,stage,crop_condition,on_site,data")) {
+            val o = row.jsonObject
+            val values = hashMapOf("V01" to o.text("visited_at").orEmpty(), "V03" to o.text("stage").orEmpty(),
+                "V05" to fromServer("crop_condition", o.text("crop_condition").orEmpty()), "on_site" to o.text("on_site").orEmpty())
+            (o["data"] as? JsonObject)?.forEach { (k, v) -> (v as? JsonPrimitive)?.let { values[k] = it.content } }
+            store.putPulled(Kind.VISIT, o.text("id")!!, o.text("lot_id"), values)
+        }
+    }
+}

@@ -1,0 +1,177 @@
+package app.cropgrowth
+
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import app.cropgrowth.core.data.ApiException
+import app.cropgrowth.core.data.SignIn
+import app.cropgrowth.core.ui.ActionButton
+import app.cropgrowth.core.ui.AppIcons
+import app.cropgrowth.core.ui.Card
+import app.cropgrowth.core.ui.ErrorLine
+import app.cropgrowth.core.ui.Hint
+import app.cropgrowth.core.ui.IconLine
+import app.cropgrowth.core.ui.Page
+import app.cropgrowth.core.ui.Palette
+import app.cropgrowth.core.ui.TextInput
+import app.cropgrowth.feature.growers.AddGrowerScreen
+import app.cropgrowth.feature.growers.AddPlotScreen
+import app.cropgrowth.feature.growers.GrowerDetailScreen
+import app.cropgrowth.feature.growers.GrowersScreen
+import app.cropgrowth.feature.harvest.PickingScreen
+import app.cropgrowth.feature.harvest.ReceiptScreen
+import app.cropgrowth.feature.lab.LabScreen
+import app.cropgrowth.feature.lots.LotDetailScreen
+import app.cropgrowth.feature.lots.NewLotScreen
+import app.cropgrowth.feature.visits.VisitScreen
+import app.cropgrowth.feature.visits.VisitsScreen
+import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.util.Date
+
+@Composable
+fun LockScreen(onUnlock: () -> Unit) {
+    Page("Cropgrowth is locked") {
+        Hint("Use your face, finger or PIN.")
+        ActionButton("Unlock", AppIcons.Lock, onUnlock)
+    }
+}
+
+@Composable
+fun SignInScreen(graph: AppGraph, onSignedIn: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var email by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    var sent by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    fun run(work: suspend () -> Unit) {
+        busy = true; error = null
+        scope.launch {
+            try { work() } catch (e: ApiException) { error = e.message }
+            busy = false
+        }
+    }
+    Page("Sign in") {
+        if (!graph.api.configured) ErrorLine("The app is not set up yet.")
+        TextInput("Work email", email, null, { email = it.trim() }, KeyboardType.Email, readOnly = sent)
+        if (!sent) {
+            ActionButton(if (busy) "Sending" else "Email me a code", AppIcons.Mail, { run { graph.auth.sendCode(email); sent = true } }, enabled = !busy && email.contains("@"))
+            Hint("Your admin must invite you first.")
+        } else {
+            Hint("We sent a code. Check your email.")
+            TextInput("Code from the email", code, null, { code = it.filter(Char::isDigit) }, KeyboardType.Number)
+            ActionButton(if (busy) "Checking" else "Sign in", AppIcons.Check, {
+                run {
+                    when (graph.auth.signIn(email, code)) {
+                        SignIn.OK -> { onSignedIn(); graph.sync.sync() }
+                        SignIn.NO_INVITE -> { error = "This email has no invite."; sent = false; code = "" }
+                        SignIn.OTHER_PHONE -> { error = "This account is on another phone. Ask your admin."; sent = false; code = "" }
+                    }
+                }
+            }, enabled = !busy && code.length >= 6)
+            ActionButton("Use another email", AppIcons.Back, { sent = false; code = ""; error = null }, primary = false)
+        }
+        ErrorLine(error)
+    }
+}
+
+@Composable
+fun SyncScreen(graph: AppGraph, bottomBar: @Composable () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val tick by graph.store.changes.collectAsState()
+    val waiting = remember(tick) { graph.store.pendingCount() }
+    var busy by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<String?>(null) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    var confirm by remember { mutableStateOf(false) }
+    Page("Sync", bottomBar = bottomBar) {
+        Card {
+            if (waiting == 0) IconLine(AppIcons.Check, "All saved to the server", Palette.Green, bold = true)
+            else IconLine(AppIcons.Clock, if (waiting == 1) "1 item is waiting" else "$waiting items are waiting", Palette.Warn, bold = true)
+            val last = graph.session.lastSync
+            IconLine(AppIcons.Sync, if (last == 0L) "Never synced" else "Last sync " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(last)))
+        }
+        ActionButton(if (busy) "Syncing" else "Sync now", AppIcons.Sync, {
+            busy = true; result = null; problem = null
+            scope.launch {
+                val r = graph.sync.sync()
+                busy = false
+                result = if (r.sent > 0) "${r.sent} sent." else if (r.failed == 0 && r.message == null) "Up to date." else null
+                problem = r.message ?: if (r.failed > 0) "${r.failed} did not go. Try again." else null
+            }
+        }, enabled = !busy)
+        result?.let { IconLine(AppIcons.Check, it, Palette.Green, bold = true) }
+        ErrorLine(problem)
+        Hint("Your work is safe on this phone. It syncs when you have signal.")
+
+        IconLine(AppIcons.User, graph.session.email.orEmpty())
+        if (!confirm) ActionButton("Sign out", AppIcons.Out, { if (waiting > 0) confirm = true else graph.auth.signOut() }, primary = false)
+        else {
+            ErrorLine(if (waiting == 1) "1 item is not synced. It will be lost." else "$waiting items are not synced. They will be lost.")
+            ActionButton("Sign out anyway", AppIcons.Out, { graph.auth.signOut() }, primary = false)
+            ActionButton("Stay signed in", AppIcons.Back, { confirm = false })
+        }
+    }
+}
+
+private val TABS = listOf(Triple("visits", "Visits", AppIcons.Calendar), Triple("growers", "Growers", AppIcons.User), Triple("sync", "Sync", AppIcons.Sync))
+
+@Composable
+private fun Tabs(nav: NavHostController) {
+    val current = nav.currentBackStackEntryAsState().value?.destination?.route
+    NavigationBar(containerColor = Color.White) {
+        for ((route, label, icon) in TABS) NavigationBarItem(
+            selected = current == route, icon = { Icon(icon, null) }, label = { Text(label) },
+            onClick = { if (current != route) nav.navigate(route) { popUpTo("visits"); launchSingleTop = true } },
+        )
+    }
+}
+
+/** The app module is the only place that knows every feature. Features never call each other. */
+@Composable
+fun AppNav(graph: AppGraph) {
+    val nav = rememberNavController()
+    val store = graph.store
+    val role = graph.session.role
+    val bar: @Composable () -> Unit = { Tabs(nav) }
+    LaunchedEffect(Unit) { graph.sync.sync() }   // quiet sync when the app opens
+    NavHost(nav, startDestination = "visits") {
+        composable("visits") { VisitsScreen(store, { nav.navigate("lot/$it") }, bar) }
+        composable("growers") { GrowersScreen(store, { nav.navigate("grower/$it") }, { nav.navigate("grower-add") }, bar) }
+        composable("sync") { SyncScreen(graph, bar) }
+        composable("grower-add") { AddGrowerScreen(store, { nav.popBackStack() }) { id -> nav.popBackStack(); nav.navigate("grower/$id") } }
+        composable("grower/{id}") { e ->
+            val id = e.arguments?.getString("id").orEmpty()
+            GrowerDetailScreen(store, id, { nav.popBackStack() }, { nav.navigate("plot-add/$id") }, { nav.navigate("lot-new/$it") }, { nav.navigate("lot/$it") })
+        }
+        composable("plot-add/{growerId}") { e -> AddPlotScreen(store, e.arguments?.getString("growerId").orEmpty(), { nav.popBackStack() }) { nav.popBackStack() } }
+        composable("lot-new/{plotId}") { e ->
+            NewLotScreen(store, e.arguments?.getString("plotId").orEmpty(), { nav.popBackStack() }) { id -> nav.popBackStack(); nav.navigate("lot/$id") }
+        }
+        composable("lot/{id}") { e ->
+            val id = e.arguments?.getString("id").orEmpty()
+            LotDetailScreen(store, id, role, { nav.popBackStack() }, { nav.navigate("visit/$id") }, { nav.navigate("picking/$id") }, { nav.navigate("receipt/$id") }, { nav.navigate("lab/$id") })
+        }
+        composable("visit/{lotId}") { e -> VisitScreen(store, e.arguments?.getString("lotId").orEmpty(), { nav.popBackStack() }) { nav.popBackStack() } }
+        composable("picking/{lotId}") { e -> PickingScreen(store, e.arguments?.getString("lotId").orEmpty(), { nav.popBackStack() }) { nav.popBackStack() } }
+        composable("receipt/{lotId}") { e -> ReceiptScreen(store, e.arguments?.getString("lotId").orEmpty(), { nav.popBackStack() }) { nav.popBackStack() } }
+        composable("lab/{lotId}") { e -> LabScreen(store, e.arguments?.getString("lotId").orEmpty(), role, { nav.popBackStack() }) { nav.popBackStack() } }
+    }
+}

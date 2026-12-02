@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.Cropgrowth" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#F4F6F1</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowBackground">@color/bg</item>
+    </style>
+    <color name="bg">#F4F6F1</color>
+    <color name="green">#1F6B3A</color>
+</resources>
