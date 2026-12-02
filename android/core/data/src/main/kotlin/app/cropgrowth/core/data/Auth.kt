@@ -12,7 +12,7 @@ enum class SignIn { OK, NO_INVITE, OTHER_PHONE }
  * Sign-in sits behind this one class, so passkeys can replace the email code later
  * without touching any screen (see CLAUDE.md, "Not verified yet").
  */
-class Auth(private val api: Api, private val session: Session, private val store: Store) {
+class Auth(private val api: Api, private val session: Session, private val store: Store, private val photosDir: java.io.File) {
     suspend fun sendCode(email: String) = api.sendCode(email.trim().lowercase())
 
     suspend fun signIn(email: String, code: String): SignIn {
@@ -33,6 +33,9 @@ class Auth(private val api: Api, private val session: Session, private val store
         return SignIn.OK
     }
 
-    /** Signing out removes this phone's copy. Unsynced work would be lost, so the screen warns first. */
-    fun signOut() { store.clear(); session.clear() }
+    /** Signing out removes this phone's copy, photos and selfies included. Unsynced work would be lost, so the screen warns first. */
+    fun signOut() {
+        store.clear(); session.clear()
+        photosDir.listFiles()?.forEach { it.delete() }
+    }
 }

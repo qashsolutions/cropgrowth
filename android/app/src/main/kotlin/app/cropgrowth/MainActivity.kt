@@ -17,6 +17,7 @@ import app.cropgrowth.core.ui.CropTheme
 class MainActivity : FragmentActivity() {
     private lateinit var graph: AppGraph
     private var unlocked by mutableStateOf(false)
+    private var leftAt = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,6 +33,18 @@ class MainActivity : FragmentActivity() {
             }
         }
         if (graph.session.signedIn.value) unlock()
+    }
+
+    /** Lock again after a minute away. Short trips out (camera, a permission box) do not ask again. */
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) leftAt = System.currentTimeMillis()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (leftAt != 0L && System.currentTimeMillis() - leftAt > 60_000 && graph.session.signedIn.value) { unlocked = false; unlock() }
+        leftAt = 0L
     }
 
     /**

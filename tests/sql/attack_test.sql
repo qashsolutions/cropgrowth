@@ -1,0 +1,64 @@
+-- Attack test: a hostile phone client with a real officer sign-in, a revoked account,
+-- and no sign-in at all. Run in the SQL editor. It rolls itself back.
+-- Every line must end in blocked, 0 rows, or the value noted. Nothing may say ALLOWED(BAD).
+do $$
+declare c uuid := gen_random_uuid(); c2 uuid := gen_random_uuid(); o1 uuid := gen_random_uuid(); o2 uuid := gen_random_uuid(); x1 uuid := gen_random_uuid();
+  g uuid := gen_random_uuid(); g2 uuid := gen_random_uuid(); p uuid := gen_random_uuid(); h uuid := gen_random_uuid(); f uuid := gen_random_uuid(); m uuid := gen_random_uuid(); l uuid := gen_random_uuid();
+  v uuid := gen_random_uuid(); v2 uuid := gen_random_uuid(); v3 uuid := gen_random_uuid();
+  r text := ''; n int; b boolean; t text;
+begin
+  insert into companies(id,name) values (c,'A'),(c2,'B');
+  insert into auth.users(id) values (o1),(o2),(x1);
+  insert into profiles(id,company_id,email,role,status) values (o1,c,'o1@x.test','officer','active'),(o2,c,'o2@x.test','officer','active'),(x1,c2,'x1@x.test','officer','active');
+  insert into hybrids(id,company_id,crop,name) values (h,c,'tomato','H1');
+  insert into parent_lots(id,company_id,hybrid_id,kind,lot_number) values (f,c,h,'female','F1'),(m,c,h,'male','M1');
+  insert into growers(id,company_id,name,village,district,state,consent,created_by) values (g2,c2,'Other co','V','D','KA',true,x1);
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub',o1,'role','authenticated')::text, true);
+  insert into growers(id,company_id,name,village,district,state,consent,created_by) values (g,c,'G','V','D','TN',true,o1);
+  insert into plots(id,company_id,grower_id,name,pin_lat,pin_lng,area,soil,irrigation,created_by) values (p,c,g,'P1',11.0,77.0,1.5,'Red','Borewell',o1);
+  insert into lots(id,company_id,plot_id,hybrid_id,lot_code,season,year,female_parent_lot_id,male_parent_lot_id,female_seed_g,male_seed_g,contracted_area,created_by) values (l,c,p,h,'T26-A','Rabi',2026,f,m,10,5,1.5,o1);
+  begin insert into visits(id,company_id,lot_id,officer_id,visited_at,lat,lng,stage,crop_condition) values (gen_random_uuid(),c,l,o2,now(),11,77,'nursery','good'); r := r || ' forge_officer=ALLOWED(BAD)'; exception when others then r := r || ' forge_officer=blocked'; end;
+  begin insert into growers(id,company_id,name,village,district,state,consent,created_by) values (gen_random_uuid(),c2,'X','V','D','TN',true,o1); r := r || ' other_company_write=ALLOWED(BAD)'; exception when others then r := r || ' other_company_write=blocked'; end;
+  insert into visits(id,company_id,lot_id,officer_id,visited_at,lat,lng,on_site,stage,crop_condition) values (v,c,l,o1,now(),11.2,77.0,true,'nursery','good');
+  select on_site into b from visits where id = v; r := r || ' fake_on_site_kept=' || coalesce(b::text,'null') || '(want false)';
+  begin update visits set crop_condition='poor', lat=11.0 where id = v; get diagnostics n = row_count; r := r || ' edit_visit_rows=' || n; exception when others then r := r || ' edit_visit=blocked'; end;
+  begin delete from visits where id = v; get diagnostics n = row_count; r := r || ' delete_visit_rows=' || n; exception when others then r := r || ' delete_visit=blocked'; end;
+  begin update lots set status='tested' where id = l; get diagnostics n = row_count; r := r || ' lot_status_rows=' || n; exception when others then r := r || ' lot_status=blocked'; end;
+  begin delete from growers where id = g; get diagnostics n = row_count; r := r || ' delete_grower_rows=' || n; exception when others then r := r || ' delete_grower=blocked'; end;
+  begin insert into lab_results(company_id,lot_id,germination_pct,purity_pct,result,tested_on,created_by) values (c,l,99,99,'pass',current_date,o1); r := r || ' officer_lab=ALLOWED(BAD)'; exception when others then r := r || ' officer_lab=blocked'; end;
+  select count(*) into n from growers where company_id = c2; r := r || ' other_company_rows=' || n;
+  select count(*) into n from profiles where company_id = c2; r := r || ' other_company_profiles=' || n;
+  begin insert into pickings(id,company_id,lot_id,picking_no,picked_on,fruit_kg,tagged_only,created_by) values (gen_random_uuid(),c,l,1,current_date,-5,true,o1); r := r || ' negative_kg=ALLOWED(BAD)'; exception when others then r := r || ' negative_kg=blocked'; end;
+  begin insert into seed_receipts(id,company_id,lot_id,received_at,received_on,seed_kg,moisture_pct,created_by) values (gen_random_uuid(),c,l,'farm',current_date,10,150,o1); r := r || ' moisture_150=ALLOWED(BAD)'; exception when others then r := r || ' moisture_150=blocked'; end;
+  begin insert into visits(id,company_id,lot_id,officer_id,visited_at,stage,crop_condition) values (gen_random_uuid(),c,l,o1,now(),'nursery','excellent'); r := r || ' bad_condition=ALLOWED(BAD)'; exception when others then r := r || ' bad_condition=blocked'; end;
+  begin insert into visits(id,company_id,lot_id,officer_id,visited_at,stage,suggested_stage,crop_condition) values (gen_random_uuid(),c,l,o1,now(),'harvest','nursery','good'); r := r || ' override_no_reason=ALLOWED(BAD)'; exception when others then r := r || ' override_no_reason=blocked'; end;
+  begin insert into visits(id,company_id,lot_id,officer_id,visited_at,lat,lng,stage,crop_condition) values (gen_random_uuid(),c,l,o1,'2099-01-01',11,77,'nursery','good'); r := r || ' future_visit=ALLOWED(BAD)'; exception when others then r := r || ' future_visit=blocked'; end;
+  begin insert into visits(id,company_id,lot_id,officer_id,visited_at,lat,lng,stage,crop_condition,data) values (gen_random_uuid(),c,l,o1,now(),11,77,'crossing','good','{"X05":140,"X06":900}'); r := r || ' fruit_over_flowers=ALLOWED(BAD)'; exception when others then r := r || ' fruit_over_flowers=blocked'; end;
+  begin insert into visits(id,company_id,lot_id,officer_id,visited_at,lat,lng,stage,crop_condition,data) values (gen_random_uuid(),c,l,o1,now(),11,77,'crossing','good','{"ZZ99x":"junk"}'); r := r || ' junk_key=ALLOWED(BAD)'; exception when others then r := r || ' junk_key=blocked'; end;
+  begin insert into visits(id,company_id,lot_id,officer_id,visited_at,lat,lng,stage,crop_condition,data) values (gen_random_uuid(),c,l,o1,now(),11,77,'crossing','good', jsonb_build_object('V11', repeat('x', 300000))); r := r || ' huge_data=ALLOWED(BAD)'; exception when others then r := r || ' huge_data=blocked'; end;
+  insert into visits(id,company_id,lot_id,officer_id,visited_at,stage,crop_condition) values (v2,c,l,o1,now(),'nursery','good');
+  insert into visits(id,company_id,lot_id,officer_id,visited_at,lat,lng,stage,crop_condition) values (v3,c,l,o1,now() - interval '20 days',11.0001,77,'nursery','good');
+  begin update profiles set role='admin' where id = o1; get diagnostics n = row_count; r := r || ' self_promote_rows=' || n; exception when others then r := r || ' self_promote=blocked'; end;
+  begin insert into platform_admins(email) values ('o1@x.test'); r := r || ' platform_admin=ALLOWED(BAD)'; exception when others then r := r || ' platform_admin=blocked'; end;
+  begin select count(*) into n from sign_ins; r := r || ' sign_in_log_rows=' || n; exception when others then r := r || ' sign_in_log=blocked'; end;
+  begin insert into storage.objects(bucket_id,name,owner_id) values ('visit-photos', c2::text || '/' || v::text || '/p.jpg', o1::text); r := r || ' upload_other_company=ALLOWED(BAD)'; exception when others then r := r || ' upload_other_company=blocked'; end;
+  begin insert into storage.objects(bucket_id,name,owner_id) values ('visit-selfies', c::text || '/' || v::text || '/selfie.jpg', o1::text); r := r || ' upload_own=ok'; exception when others then r := r || ' upload_own=FAILED'; end;
+  select count(*) into n from storage.objects where bucket_id = 'visit-selfies'; r := r || ' officer_reads_selfies=' || n;
+  perform set_config('request.jwt.claims', json_build_object('sub',o2,'role','authenticated')::text, true);
+  select count(*) into n from growers where id = g; r := r || ' unassigned_reads=' || n;
+  begin insert into visits(id,company_id,lot_id,officer_id,visited_at,stage,crop_condition) values (gen_random_uuid(),c,l,o2,now(),'nursery','good'); r := r || ' unassigned_visit=ALLOWED(BAD)'; exception when others then r := r || ' unassigned_visit=blocked'; end;
+  t := register_device('device-aaaaaaaa'); t := t || '/' || register_device('device-bbbbbbbb'); r := r || ' second_phone=' || t || '(want bound/blocked)';
+  execute 'reset role'; update profiles set status='revoked' where id = o1; execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub',o1,'role','authenticated')::text, true);
+  select count(*) into n from growers; r := r || ' revoked_reads=' || n;
+  begin insert into growers(id,company_id,name,village,district,state,consent,created_by) values (gen_random_uuid(),c,'Z','V','D','TN',true,o1); r := r || ' revoked_write=ALLOWED(BAD)'; exception when others then r := r || ' revoked_write=blocked'; end;
+  execute 'reset role'; execute 'set local role anon'; perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  begin select count(*) into n from growers; r := r || ' anon_growers=' || n; exception when others then r := r || ' anon_growers=blocked'; end;
+  begin select count(*) into n from visits; r := r || ' anon_visits=' || n; exception when others then r := r || ' anon_visits=blocked'; end;
+  begin select count(*) into n from profiles; r := r || ' anon_profiles=' || n; exception when others then r := r || ' anon_profiles=blocked'; end;
+  execute 'reset role';
+  select count(*) into n from flags where visit_id = v2 and message like '%no GPS%'; r := r || ' no_gps_flag=' || n || '(want 1)';
+  select count(*) into n from flags where visit_id = v3 and kind = 'late_sync'; r := r || ' late_flag=' || n || '(want 1)';
+  raise exception 'RESULTS (rolled back) %', r;
+end $$;

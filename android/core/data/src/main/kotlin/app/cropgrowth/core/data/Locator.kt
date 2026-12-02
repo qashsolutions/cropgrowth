@@ -8,7 +8,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
-data class Fix(val lat: Double, val lng: Double, val accuracyM: Float)
+/** [mock] is true when a fake-GPS app supplied the reading. */
+data class Fix(val lat: Double, val lng: Double, val accuracyM: Float, val mock: Boolean = false)
 
 /** One GPS reading. The screen asks for the location permission first. */
 object Locator {
@@ -22,7 +23,7 @@ object Locator {
             val signal = CancellationSignal()
             cont.invokeOnCancellation { signal.cancel() }
             lm.getCurrentLocation(provider, signal, context.mainExecutor) { loc ->
-                if (cont.isActive) cont.resume(loc?.let { Fix(it.latitude, it.longitude, it.accuracy) })
+                if (cont.isActive) cont.resume(loc?.let { Fix(it.latitude, it.longitude, it.accuracy, it.isMock) })
             }
         }
     }

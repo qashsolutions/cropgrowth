@@ -20,9 +20,10 @@ object Rules {
 
     /** R2. Stage whose range holds the day. Before day 0, or no day 0 yet: the first stage. Past the end: the last. */
     fun suggestedStage(day: Int?, stages: Map<String, IntRange>, firstStage: String): String {
-        if (day == null || day < 0) return firstStage
-        stages.entries.firstOrNull { day in it.value }?.let { return it.key }
-        return if (day < stages.values.minOf { it.first }) firstStage else stages.entries.maxBy { it.value.last }.key
+        val real = stages.filterValues { !it.isEmpty() }          // ignore broken ranges such as [70, 30]
+        if (day == null || day < 0 || real.isEmpty()) return firstStage
+        real.entries.firstOrNull { day in it.value }?.let { return it.key }
+        return if (day < real.values.minOf { it.first }) firstStage else real.entries.maxBy { it.value.last }.key
     }
 
     /** R3. A different stage needs a reason. */
@@ -35,11 +36,11 @@ object Rules {
 
     /** R5. Fruit set %, one decimal. Null when no flowers were tagged. */
     fun fruitSetPct(flowersTagged: Int, fruitsSet: Int): Double? =
-        if (flowersTagged <= 0) null else (fruitsSet * 1000.0 / flowersTagged).roundToInt() / 10.0
+        if (flowersTagged <= 0 || fruitsSet < 0) null else (fruitsSet * 1000.0 / flowersTagged).roundToInt() / 10.0
 
     /** R6. Yield against the estimate, whole number. */
     fun yieldPct(receivedKg: Double, estimateKg: Double): Int? =
-        if (estimateKg <= 0) null else (receivedKg * 100.0 / estimateKg).roundToInt()
+        if (!receivedKg.isFinite() || !estimateKg.isFinite() || estimateKg <= 0 || receivedKg < 0) null else (receivedKg * 100.0 / estimateKg).roundToInt()
 
     /** R8. Distance in metres between two points (haversine). */
     fun distanceM(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
@@ -53,6 +54,7 @@ object Rules {
     /** R9. Lot status moves forward only. */
     fun nextStatus(current: String, event: String): String {
         val order = listOf("active", "harvested", "received", "tested")
+        if (current !in order) return current                    // never guess from a status we do not know
         val target = when (event) { "picking" -> "harvested"; "receipt" -> "received"; "lab" -> "tested"; else -> current }
         return if (order.indexOf(target) > order.indexOf(current)) target else current
     }
@@ -80,7 +82,9 @@ object Rules {
             when (f.type) {
                 "number", "int" -> {
                     val n = v.toDoubleOrNull()
-                    if (n == null || (f.type == "int" && n != Math.floor(n))) { problems[f.id] = if (f.type == "int") "Whole number" else "Enter a number"; continue }
+                    if (n == null || !n.isFinite() || !Regex("^-?\\d+(\\.\\d+)?$").matches(v)) { problems[f.id] = "Enter a number"; continue }
+                    if (f.type == "int" && n != Math.floor(n)) { problems[f.id] = "Whole number"; continue }
+                    if (Math.abs(n) > MAX_NUMBER) { problems[f.id] = "Too large"; continue }
                     numberProblem(rule, n, ::value)?.let { problems[f.id] = it }
                 }
                 "date" -> {
@@ -90,9 +94,12 @@ object Rules {
                         if (o.isNotEmpty() && v <= o) problems[f.id] = "Must be after ${other}"
                     }
                 }
-                "bool" -> if (rule == "must be true" && v != "true") problems[f.id] = "Must be yes"
-                "text" -> if (rule == "10 digits" && !Regex("^\\d{10}$").matches(v)) problems[f.id] = "10 digits"
-                "ratio" -> if (!Regex("^\\d+\\s*:\\s*\\d+$").matches(v)) problems[f.id] = "Like 4:1"
+                "bool" -> if (v != "true" && v != "false") problems[f.id] = "Pick yes or no"
+                          else if (rule == "must be true" && v != "true") problems[f.id] = "Must be yes"
+                "enum" -> if (v !in f.options) problems[f.id] = "Pick one from the list"
+                "text" -> if (v.length > MAX_TEXT) problems[f.id] = "Too long"
+                          else if (rule == "10 digits" && !Regex("^[0-9]{10}$").matches(v)) problems[f.id] = "10 digits"
+                "ratio" -> if (!Regex("^[1-9][0-9]{0,3}\\s*:\\s*[1-9][0-9]{0,3}$").matches(v)) problems[f.id] = "Like 4:1"
                 "photo" -> if (rule.startsWith(">=")) {
                     val min = rule.removePrefix(">=").trim().toIntOrNull() ?: 1
                     if (v.split("|").count { it.isNotBlank() } < min) problems[f.id] = "Add a photo"
@@ -101,6 +108,9 @@ object Rules {
         }
         return problems
     }
+
+    private const val MAX_NUMBER = 1_000_000_000.0   // nothing in a seed field is this big
+    private const val MAX_TEXT = 500
 
     private fun numberProblem(rule: String, n: Double, value: (String) -> String): String? {
         val r = rule.substringBefore(" (").trim()

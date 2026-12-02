@@ -81,7 +81,11 @@ fun GpsButton(label: String, done: String?, onFix: (Fix) -> Unit) {
         scope.launch {
             val fix = Locator.current(context)
             busy = false
-            if (fix == null) problem = "No GPS yet. Step outside and retry." else onFix(fix)
+            when {
+                fix == null -> problem = "No GPS yet. Step outside and retry."
+                fix.mock -> problem = "Fake GPS is on. Turn it off."     // a mock-location app cannot stand in for being there
+                else -> onFix(fix)
+            }
         }
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->

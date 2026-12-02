@@ -57,3 +57,6 @@
 | 2026-12-01 | Phone sign-in is an emailed 6-digit code, behind `Auth` | No domain yet for passkeys or app links | Needs the code added to the Supabase email template |
 | 2026-12-01 | `set_lot_day0()` (migration 0013): an assigned officer sets day 0 once; an admin may correct it | Officers cannot update lots; day 0 is often known only at a later visit | Built, 8 checks passed |
 | 2026-12-01 | Build tools pinned to AGP 8.13.2, Kotlin 2.2.21, Compose BOM 2025.12.01 | Latest stable lines that are known to work together; AGP 9 left for a later upgrade | Android Studio will offer the upgrade |
+| 2026-12-02 | Attack and bad-input testing of the phone app and its server access | Owner asked | 20 rule tests and 36 server attack checks pass. Dynamic testing on a device not done |
+| 2026-12-02 | Server refuses future-dated visits, non-field data and fruit set above flowers; flags visits with no GPS or over 14 days late (migration 0014) | Found by attack testing: the app blocked these but the server did not | Built and tested |
+| 2026-12-02 | Phone: refuses fake-GPS readings, locks again after a minute away, wipes photos at sign-out; rules reject Infinity, oversized numbers, long text, values off the list | Found by bad-input testing | Built. Fake-GPS check can be beaten on a rooted phone |

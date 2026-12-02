@@ -35,4 +35,6 @@ The root build file fails the build if a feature depends on another feature (bui
 - The selfie uses the phone's camera app, which cannot be forced to the front camera.
 - Photos sync one by one with no resume. Large backlogs on weak signal are untested.
 - The device id is a random id per install. Play Integrity is the later hardening step.
+- Sign-in tokens sit in the app's private storage, not in the hardware keystore.
+- The release build is not yet shrunk or obfuscated, and has no Play Integrity check.
 - Plot boundary (P07), editing a saved visit before sync, and note photos (CN03) are not built.
