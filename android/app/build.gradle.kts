@@ -36,7 +36,9 @@ dependencies {
     implementation(libs.navigation.compose)
     implementation(libs.biometric)
     implementation(libs.core.ktx)
+    implementation(libs.work.runtime)
 
+    testImplementation(libs.work.testing)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.mockwebserver)

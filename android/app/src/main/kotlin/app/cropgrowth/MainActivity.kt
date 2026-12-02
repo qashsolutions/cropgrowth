@@ -21,7 +21,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        graph = AppGraph(applicationContext)
+        graph = AppGraph.get(applicationContext)
         setContent {
             CropTheme {
                 val signedIn by graph.session.signedIn.collectAsState()
@@ -39,6 +39,8 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         if (!isChangingConfigurations) leftAt = System.currentTimeMillis()
+        // Anything still waiting goes up in the background once there is a network.
+        if (graph.session.signedIn.value && graph.store.pendingCount() > 0) runCatching { SyncWorker.schedule(this) }
     }
 
     override fun onStart() {

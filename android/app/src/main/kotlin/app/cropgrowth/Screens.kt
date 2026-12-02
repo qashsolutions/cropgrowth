@@ -153,7 +153,7 @@ private fun Tabs(nav: NavHostController) {
 /**
  * Syncs without being asked: when the network comes back, and a few seconds after something is saved.
  * Work is always written to the phone first, so a failed attempt loses nothing and is tried again later.
- * This runs while the app is open; syncing with the app closed is a later step.
+ * With the app closed, SyncWorker does the same job in the background.
  */
 @Composable
 private fun AutoSync(graph: AppGraph) {
@@ -170,6 +170,7 @@ private fun AutoSync(graph: AppGraph) {
     val tick by graph.store.changes.collectAsState()
     LaunchedEffect(tick) {
         if (graph.store.pendingCount() == 0) return@LaunchedEffect
+        runCatching { SyncWorker.schedule(context) }   // covers the app being closed before the send below
         delay(5_000)                      // let a burst of saves settle, then send them together
         graph.sync.sync()
     }

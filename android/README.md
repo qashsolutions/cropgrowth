@@ -36,6 +36,7 @@ The root build file fails the build if a feature depends on another feature (bui
 ## How it works
 - Every record is written to the phone first, keyed by field id from `spec/fields.csv`. It works with no signal.
 - Forms are drawn from `spec/fields.csv`. Add a field there and it appears on the screen.
+- Sync runs when the app opens, when the network returns, a few seconds after a save, and in the background with the app closed (`SyncWorker`).
 - `SyncEngine` is the one door to the server. `PlainSync` is a simple stand-in until PowerSync replaces it in `AppGraph.kt`.
 - Sign-in is an emailed 6-digit code, behind the `Auth` class so passkeys can replace it later.
 - No AI anywhere. Every number comes from `core:rules`.

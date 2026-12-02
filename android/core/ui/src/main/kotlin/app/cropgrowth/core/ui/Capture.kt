@@ -28,6 +28,9 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.util.UUID
 
+/** Most photos one field may hold. Keeps a visit small enough to sync on a weak signal. */
+const val MAX_PHOTOS = 6
+
 /** Makes a photo small enough to sync on a weak signal (longest side about 1600 px). */
 private fun shrink(file: File) {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -45,7 +48,7 @@ private fun shrink(file: File) {
  * The camera app chooses front or back; forcing the front camera needs a built-in camera screen (later).
  */
 @Composable
-fun PhotoField(label: String, value: String, single: Boolean, error: String?, onChange: (String) -> Unit) {
+fun PhotoField(label: String, value: String, single: Boolean, error: String?, max: Int = MAX_PHOTOS, onChange: (String) -> Unit) {
     val context = LocalContext.current
     val paths = value.split("|").filter { it.isNotBlank() }
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
@@ -60,7 +63,8 @@ fun PhotoField(label: String, value: String, single: Boolean, error: String?, on
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         if (paths.isNotEmpty()) IconLine(AppIcons.Check, if (single) "Taken" else if (paths.size == 1) "1 photo" else "${paths.size} photos", Palette.Green, bold = true)
-        ActionButton(if (single && paths.isNotEmpty()) "Retake" else if (paths.isEmpty()) "Take photo" else "Add photo", AppIcons.Camera, {
+        if (!single && paths.size >= max) Hint("$max photos is the limit.")
+        else ActionButton(if (single && paths.isNotEmpty()) "Retake" else if (paths.isEmpty()) "Take photo" else "Add photo", AppIcons.Camera, {
             val file = File(File(context.filesDir, "photos").apply { mkdirs() }, UUID.randomUUID().toString() + ".jpg")
             pending = file.path
             camera.launch(FileProvider.getUriForFile(context, context.packageName + ".files", file))

@@ -63,7 +63,7 @@ class ScreensTest {
         store.put(Kind.GROWER, "g1", null, mapOf("G01" to "S. Murugan", "G02" to "Avinashi", "G03" to "Tiruppur", "G04" to "TN", "G06" to "true"))
         store.put(Kind.PLOT, "p1", "g1", mapOf("P01" to "Plot 1", "P03" to "1.5", "P04" to "Red", "P05" to "Borewell", "lat" to "11.0", "lng" to "77.0", "acc" to "6"))
         val lot = mutableMapOf("C01" to "Rabi", "C02" to "2026", "C03" to "tomato", "C04" to "h1", "C05" to "f1", "C06" to "m1", "C07" to "10", "C08" to "5", "C09" to "1.5", "C11" to "T26-AAAA", "status" to "active", "sample_plants" to "10")
-        if (day0DaysAgo != null) lot["day0"] = Instant.now().minus(day0DaysAgo, ChronoUnit.DAYS).toString().take(10)
+        if (day0DaysAgo != null) lot["day0"] = app.cropgrowth.core.data.LotInfo.today().minusDays(day0DaysAgo).toString()   // India date, like the app
         store.put(Kind.LOT, "l1", "p1", lot)
     }
 
@@ -310,7 +310,7 @@ class ScreensTest {
     }
 
     @Test fun sign_in_button_waits_for_an_email() {
-        val graph = AppGraph(ApplicationProvider.getApplicationContext())
+        val graph = AppGraph(ApplicationProvider.getApplicationContext<android.content.Context>())
         show { SignInScreen(graph) {} }
         ui.onNodeWithText("Email me a code").assertIsNotEnabled()
         type("Work email", "officer@example.com")
@@ -319,7 +319,7 @@ class ScreensTest {
 
     @Test fun sync_screen_counts_waiting_items_and_warns_before_sign_out() {
         seed()
-        val graph = AppGraph(ApplicationProvider.getApplicationContext())
+        val graph = AppGraph(ApplicationProvider.getApplicationContext<android.content.Context>())
         show { SyncScreen(graph, {}) }
         sees("3 items are waiting")
         tap("Sign out")

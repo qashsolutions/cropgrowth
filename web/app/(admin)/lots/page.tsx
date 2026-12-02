@@ -158,7 +158,8 @@ export default function Lots() {
     <>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <h1>{officer ? 'My lots' : 'Team and lots'}</h1>
-        <label style={{ flex: '0 1 200px' }}>Season
+        <button className="btn ghost noprint" onClick={() => window.print()}><Icon name="down" />Print or save PDF</button>
+        <label className="noprint" style={{ flex: '0 1 200px' }}>Season
           <select value={season} onChange={(e) => { setSeason(e.target.value); setPicked(null); }}><option>All</option>{seasons.map((s) => <option key={s}>{s}</option>)}</select>
         </label>
       </div>

@@ -205,6 +205,53 @@ class SyncTest {
         assertEquals(0, store.pendingCount())
     }
 
+    /** One 2 MB file standing in for a large photo. Random bytes, so nothing can shrink it on the way. */
+    private fun bigPhoto(): File = File.createTempFile("big", ".jpg").apply { writeBytes(java.util.Random(7).let { r -> ByteArray(2 * 1024 * 1024).also(r::nextBytes) }) }
+
+    private fun seedBulk(visits: Int, photo: File) {
+        seedVisit(); store.markSynced("v1")
+        for (i in 1..visits) store.put(Kind.VISIT, "bulk-$i", "l1", mapOf("V01" to "2026-12-01T05:00:00Z", "V03" to "crossing", "V05" to "Good",
+            "V06" to "${photo.path}|${photo.path}", "V12" to photo.path, "lat" to "11.0001", "lng" to "77.0", "suggested" to "crossing", "X05" to "140", "X06" to "62"))
+    }
+
+    @Test fun bulk_upload_of_2mb_photos_sends_every_file_once() = runBlocking {
+        server.bodyLimit = 64 * 1024                       // keep the fake server from holding 120 MB in memory
+        val sizes = java.util.Collections.synchronizedList(ArrayList<Long>())
+        reply = { r -> if (r.path!!.startsWith("/storage/")) { sizes += r.bodySize; MockResponse().setResponseCode(200) } else null }
+        seedBulk(20, bigPhoto())
+        val started = System.currentTimeMillis()
+        val report = sync.sync()
+        val seconds = (System.currentTimeMillis() - started) / 1000.0
+        assertEquals(0, report.failed); assertNull(report.message)
+        assertEquals("20 visits x (1 selfie + 2 photos)", 60, sizes.size)
+        assertTrue("every file arrives whole", sizes.all { it == 2L * 1024 * 1024 })
+        assertEquals(20, seen.count { it.first == "POST /rest/v1/visits" })
+        assertEquals(40, seen.count { it.first == "POST /rest/v1/visit_photos" })
+        assertEquals(0, store.pendingCount())
+        println("BULK: 60 files, 120 MB, $seconds s on this machine")
+    }
+
+    @Test fun a_failed_upload_mid_batch_leaves_one_visit_waiting_and_resends_nothing_else() = runBlocking {
+        server.bodyLimit = 64 * 1024
+        var uploads = 0
+        reply = { r -> if (r.path!!.startsWith("/storage/")) { uploads++; if (uploads == 25) MockResponse().setResponseCode(500).setBody("{\"message\":\"storage is busy\"}") else MockResponse().setResponseCode(200) } else null }
+        seedBulk(20, bigPhoto())
+        val first = sync.sync()
+        assertEquals(1, first.failed); assertEquals(1, store.pendingCount())
+        assertEquals(19, seen.count { it.first == "POST /rest/v1/visits" })
+        val second = sync.sync()
+        assertEquals(0, second.failed); assertEquals(0, store.pendingCount())
+        assertEquals("No visit row is ever sent twice", 20, seen.count { it.first == "POST /rest/v1/visits" })
+    }
+
+    @Test fun a_photo_deleted_from_the_phone_does_not_block_the_visit() = runBlocking {
+        seedVisit()
+        store.put(Kind.VISIT, "v1", "l1", store.get("v1")!!.values + mapOf("V06" to "/no/such/file.jpg|", "V12" to "/gone.jpg"))
+        val report = sync.sync()
+        assertEquals(0, report.failed); assertTrue(store.get("v1")!!.synced)
+        assertFalse(body("/rest/v1/visits").toString().contains("/no/such"))
+    }
+
     @Test fun boundary_text_is_parsed_safely() {
         assertEquals(0, app.cropgrowth.core.data.corners("").size)
         assertEquals(0, app.cropgrowth.core.data.corners(";;;,,,;abc,def;999,999;11").size)

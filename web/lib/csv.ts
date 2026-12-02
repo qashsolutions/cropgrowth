@@ -1,6 +1,7 @@
 // Turns rows into CSV text. A nested "data" object (visit stage fields) becomes one column per field ID.
-export function toCsv(rows: Record<string, unknown>[]): string {
-  const flat = rows.map((r) => {
+// One flat row per record: a nested "data" object becomes one column per field ID. Shared by CSV and Excel.
+export function flatten(rows: Record<string, unknown>[]): Record<string, unknown>[] {
+  return rows.map((r) => {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(r)) {
       if (k === 'data' && v && typeof v === 'object' && !Array.isArray(v)) Object.assign(out, v as object);
@@ -8,6 +9,10 @@ export function toCsv(rows: Record<string, unknown>[]): string {
     }
     return out;
   });
+}
+
+export function toCsv(rows: Record<string, unknown>[]): string {
+  const flat = flatten(rows);
   const cols = [...new Set(flat.flatMap((r) => Object.keys(r)))];
   const cell = (v: unknown) => {
     if (v === null || v === undefined) return '';

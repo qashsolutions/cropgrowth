@@ -130,3 +130,16 @@ tr:last-child td { border-bottom: 0; }
   .side.open .side-items { display: flex; padding: 8px 0 12px; max-height: calc(100vh - 70px); overflow-y: auto; }
   .main { padding: 20px 16px; }
 }
+
+/* ---------- Printing a page, or saving it as a PDF from the browser's print box ---------- */
+@media print {
+  .side, .noprint { display: none !important; }
+  .shell { display: block; }
+  .main { padding: 0; }
+  body { background: #fff; }
+  .tree details > * { display: revert; }
+  .card, .tablebox { break-inside: avoid; border-color: #999; }
+  .tablebox { overflow: visible; }
+  table { font-size: 11px; }
+  h1 { font-size: 20px; }
+}
