@@ -39,3 +39,5 @@
 | 2026-12-01 | Company settings page: name, area unit (locked once plots exist), selfie setting, plan, recent sign-ins | Owner asked | Built, 10 checks passed |
 | 2026-12-01 | Lots page is grouped: admins see State, then Officer, then Crop, then Stage; officers see only their own lots by Crop, then Stage | Owner asked. Admins manage by territory, officers by their own work | Built. `lot_overview()` tested for admin and two officers; page not yet used by a person |
 | 2026-12-01 | Officers can sign in to the website, read-only, with one page: My lots | Needed for the officer view on a laptop or tablet. Visits are still recorded only in the phone app | Built. Row-level security limits the rows, not the page |
+| 2026-12-01 | Public page marks phone-only features "With the Android app"; hero says pilot places are open, not "now in pilot" | The app is not built and no pilot has started; the page must not claim otherwise | Done |
+| 2026-12-01 | Public page says "For owners", not "owners and managers" | The manager role is built but switched off | Done |

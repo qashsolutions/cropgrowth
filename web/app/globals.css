@@ -90,3 +90,7 @@ tr:last-child td { border-bottom: 0; }
 .tree .leaf .name { padding-left: 60px; }
 .tree .two .leaf .name { padding-left: 20px; }
 .tree .warn { color: var(--warn); font-weight: 600; }
+
+/* ---------- Public site: three-across grid and "with the app" tag ---------- */
+@media (min-width: 860px) { .mk-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.mk-tag { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 8px; padding: 3px 10px; border-radius: 999px; background: var(--soft); color: var(--mut); font-size: 12px; font-weight: 600; }

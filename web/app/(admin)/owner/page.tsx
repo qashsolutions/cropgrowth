@@ -24,13 +24,14 @@ export default function Owner() {
   const [plan, setPlan] = useState('starter');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   const load = useCallback(async () => {
     const db = supabase();
     const [c, f, r] = await Promise.all([db.rpc('sa_companies'), db.rpc('sa_flags'), db.rpc('sa_pilot_requests')]);
     const problem = c.error ?? f.error ?? r.error;
     if (problem) { setError(problem.message); return; }
-    setCompanies((c.data as Company[]) ?? []); setFlags((f.data as Flag[]) ?? []); setPilots((r.data as Pilot[]) ?? []);
+    setCompanies((c.data as Company[]) ?? []); setFlags((f.data as Flag[]) ?? []); setPilots((r.data as Pilot[]) ?? []); setLoaded(true);
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -116,7 +117,7 @@ export default function Owner() {
                 </td>
               </tr>
             ))}
-            {companies.length === 0 && <tr><td colSpan={8} className="hint">No companies yet.</td></tr>}
+            {loaded && companies.length === 0 && <tr><td colSpan={8} className="hint">No companies yet.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -133,7 +134,7 @@ export default function Owner() {
                 <td>{x.email}</td><td>{x.officers ?? ''}</td><td style={{ whiteSpace: 'normal' }}>{x.message ?? ''}</td>
               </tr>
             ))}
-            {pilots.length === 0 && <tr><td colSpan={6} className="hint">No requests yet.</td></tr>}
+            {loaded && pilots.length === 0 && <tr><td colSpan={6} className="hint">No requests yet.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -149,7 +150,7 @@ export default function Owner() {
                 <td style={{ whiteSpace: 'normal' }}>{f.message}</td><td>{f.resolved ? 'Closed' : 'Open'}</td>
               </tr>
             ))}
-            {flags.length === 0 && <tr><td colSpan={5} className="hint">No flags.</td></tr>}
+            {loaded && flags.length === 0 && <tr><td colSpan={5} className="hint">No flags.</td></tr>}
           </tbody>
         </table>
       </div>

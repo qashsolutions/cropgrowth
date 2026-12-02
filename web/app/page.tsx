@@ -17,19 +17,19 @@ const STEPS = [
 ] as const;
 
 const GROUPS = [
-  ['For owners and managers', 'chart', [
+  ['For owners', 'chart', false, [
     ['Lots board', 'Every lot, its stage and its next visit on one page.'],
     ['Late visits first', 'The list starts with what needs you most.'],
     ['Flags you choose', 'Set your own rules. Get told when a lot breaks one.'],
     ['Export to CSV', 'Take your data into Excel whenever you like.'],
   ]],
-  ['For field officers', 'phone', [
+  ['For field officers', 'phone', true, [
     ['Works with no signal', 'Record in the field. It syncs when you are back in range.'],
     ['Short, clear forms', 'Only the fields for today’s stage. Required ones are marked.'],
     ['This week’s list', 'Open the app and see who to visit.'],
     ['Notes and photos', 'Add anything the form did not ask.'],
   ]],
-  ['For admins', 'gear', [
+  ['For admins', 'gear', false, [
     ['Your stages, your days', 'Set stage timing per crop. Officers adjust per plot.'],
     ['People and seats', 'Invite by email. Revoke in one click.'],
     ['Hybrids and parent lots', 'One list, so every lot traces back to its seed.'],
@@ -38,11 +38,12 @@ const GROUPS = [
 ] as const;
 
 const TRUST = [
-  ['phone', 'One account, one phone', 'A login cannot be shared across phones.'],
-  ['pin', 'On-site check', 'The server compares each visit with the plot’s GPS pin.'],
-  ['cam', 'Selfie at each visit', 'Shows who made the visit. Seen only when a flag is reviewed.'],
-  ['lock', 'Your data stays yours', 'Each company’s records are kept apart by database rules.'],
-  ['check', 'No AI guesswork', 'Every number is a fixed sum you can check by hand.'],
+  ['phone', 'One account, one phone', 'A login cannot be shared across phones.', true],
+  ['pin', 'On-site check', 'The server compares each visit with the plot’s GPS pin.', true],
+  ['cam', 'Selfie at each visit', 'Shows who made the visit. Seen only when a flag is reviewed.', true],
+  ['lock', 'Your data stays yours', 'Each company’s records are kept apart by database rules.', false],
+  ['clock', 'Sign-ins are logged', 'Each sign-in is saved with its time and device.', false],
+  ['check', 'No AI guesswork', 'Every number is a fixed sum you can check by hand.', false],
 ] as const;
 
 const PLANS = [
@@ -83,7 +84,7 @@ export default function Home() {
               <a href="#pilot" className="btn"><Icon name="mail" />Request a pilot</a>
               <a href="#how" className="btn ghost"><Icon name="phone" />See how it works</a>
             </div>
-            <span className="hint">Built for tomato, chilli and okra seed. Now in pilot.</span>
+            <span className="hint">Built for tomato, chilli and okra seed. Pilot places are open.</span>
           </div>
           <Phone screen="Main" label="This week’s visits" large />
         </div>
@@ -116,7 +117,7 @@ export default function Home() {
                 </div>
               ))}
             </div>
-            <p className="hint" style={{ textAlign: 'center', marginTop: 24 }}>Screens show sample data. The Android app is in development.</p>
+            <p className="hint" style={{ textAlign: 'center', marginTop: 24 }}>Screens show sample data. The Android app is being built.</p>
           </div>
         </section>
 
@@ -124,10 +125,11 @@ export default function Home() {
           <div className="mk-wrap">
             <h2 className="big" id="feat-h">What each person gets.</h2>
             <div className="mk-grid" style={{ marginTop: 28 }}>
-              {GROUPS.map(([title, icon, items]) => (
+              {GROUPS.map(([title, icon, app, items]) => (
                 <div className="mk-card" key={title}>
                   <span className="mk-ico"><Icon name={icon} size={22} /></span>
                   <h3>{title}</h3>
+                  {app && <span className="mk-tag"><Icon name="phone" size={14} />With the Android app</span>}
                   <ul className="mk-list">
                     {items.map(([name, text]) => (
                       <li key={name}><Icon name="check" size={18} /><span><strong>{name}.</strong> {text}</span></li>
@@ -143,11 +145,13 @@ export default function Home() {
           <div className="mk-wrap">
             <h2 className="big" id="trust-h">Built so the record holds up.</h2>
             <p className="mk-lead" style={{ marginBottom: 28 }}>A visit only counts if it happened, at the plot, by the right person.</p>
-            <div className="mk-grid">
-              {TRUST.map(([icon, title, text]) => (
+            <div className="mk-grid three">
+              {TRUST.map(([icon, title, text, app]) => (
                 <div className="mk-card" key={title}>
                   <span className="mk-ico"><Icon name={icon} size={22} /></span>
-                  <h3>{title}</h3><p>{text}</p>
+                  <h3>{title}</h3>
+                  {app && <span className="mk-tag"><Icon name="phone" size={14} />With the Android app</span>}
+                  <p>{text}</p>
                 </div>
               ))}
             </div>
