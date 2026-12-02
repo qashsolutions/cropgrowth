@@ -64,7 +64,7 @@ fun SignInScreen(graph: AppGraph, onSignedIn: () -> Unit) {
     fun run(work: suspend () -> Unit) {
         busy = true; error = null
         scope.launch {
-            try { work() } catch (e: ApiException) { error = e.message }
+            try { work() } catch (e: ApiException) { error = e.message } catch (e: Exception) { error = "Something went wrong. Try again." }
             busy = false
         }
     }

@@ -29,10 +29,11 @@ class ApiException(message: String, val code: Int = 0) : Exception(message)
  * Talks to Supabase over HTTPS. Uses only the project URL and the publishable key;
  * the database's row-level security decides what this user may read or write.
  */
-class Api(private val baseUrl: String, private val key: String, private val session: Session) {
+class Api(private val baseUrl: String, private val key: String, private val session: Session, private val localTestServer: Boolean = false) {
     private val http = OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).writeTimeout(120, TimeUnit.SECONDS).build()
     private val jsonType = "application/json".toMediaType()
-    val configured get() = baseUrl.startsWith("https://") && key.isNotBlank()
+    /** Real servers must be https. Plain http is accepted only for a test server on this same machine. */
+    val configured get() = key.isNotBlank() && (baseUrl.startsWith("https://") || (localTestServer && baseUrl.startsWith("http://127.0.0.1")))
 
     suspend fun sendCode(email: String) {
         send("POST", "/auth/v1/otp", buildJsonObject { put("email", email); put("create_user", false) }.body(), auth = false)
@@ -40,16 +41,17 @@ class Api(private val baseUrl: String, private val key: String, private val sess
 
     suspend fun verify(email: String, code: String) {
         val text = send("POST", "/auth/v1/verify", buildJsonObject { put("type", "email"); put("email", email); put("token", code) }.body(), auth = false)
-        saveTokens(Json.parseToJsonElement(text).jsonObject)
+        parse(text) { saveTokens(it.jsonObject) }
+        if (session.accessToken == null || session.userId == null) throw ApiException("Sign-in did not finish. Try again.")
     }
 
     suspend fun rpc(name: String, args: JsonObject = JsonObject(emptyMap())): JsonElement {
         val text = send("POST", "/rest/v1/rpc/$name", args.body())
-        return if (text.isBlank()) JsonNull else Json.parseToJsonElement(text)
+        return if (text.isBlank()) JsonNull else parse(text) { it }
     }
 
     suspend fun select(table: String, query: String = "select=*"): JsonArray =
-        Json.parseToJsonElement(send("GET", "/rest/v1/$table?$query", null)).jsonArray
+        parse(send("GET", "/rest/v1/$table?$query", null)) { it.jsonArray }
 
     /** Insert that is safe to repeat: a row already there is left alone. */
     suspend fun insert(table: String, row: JsonObject) {
@@ -63,6 +65,10 @@ class Api(private val baseUrl: String, private val key: String, private val sess
             if (e.code != 409 && !e.message.orEmpty().contains("exists", ignoreCase = true)) throw e   // already uploaded is fine
         }
     }
+
+    /** A reply that is not the JSON we expect (a Wi-Fi login page, a cut-off download) becomes a plain error, never a crash. */
+    private fun <T> parse(text: String, read: (JsonElement) -> T): T =
+        try { read(Json.parseToJsonElement(text)) } catch (e: Exception) { throw ApiException("The server sent a bad reply. Try again.") }
 
     private fun JsonObject.body(): RequestBody = toString().toRequestBody(jsonType)
 
@@ -92,7 +98,7 @@ class Api(private val baseUrl: String, private val key: String, private val sess
         return try {
             http.newCall(req).execute().use { r ->
                 if (!r.isSuccessful) return false
-                saveTokens(Json.parseToJsonElement(r.body?.string().orEmpty()).jsonObject); true
+                runCatching { saveTokens(Json.parseToJsonElement(r.body?.string().orEmpty()).jsonObject) }.isSuccess && session.accessToken != null
             }
         } catch (e: IOException) { false }
     }

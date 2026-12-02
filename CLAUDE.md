@@ -36,5 +36,5 @@ Log every override with who and when. Units and required flags are admin-only.
 - Passkeys on Supabase are beta. Keep sign-in behind one interface.
 - Photo sync through the sync engine is untested.
 - Requiring face or fingerprint differs by phone model.
-- The Android app compiles but has never run on a phone or emulator.
+- The Android app is tested on a simulated Android only, never on a real phone or emulator.
 - Phone sign-in needs the 6-digit code in the Supabase email template.

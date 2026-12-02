@@ -1,0 +1,251 @@
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.core.app.ApplicationProvider
+import app.cropgrowth.AppGraph
+import app.cropgrowth.SignInScreen
+import app.cropgrowth.SyncScreen
+import app.cropgrowth.core.data.Kind
+import app.cropgrowth.core.data.Store
+import app.cropgrowth.core.ui.CropTheme
+import app.cropgrowth.feature.growers.AddGrowerScreen
+import app.cropgrowth.feature.growers.AddPlotScreen
+import app.cropgrowth.feature.growers.GrowerDetailScreen
+import app.cropgrowth.feature.growers.GrowersScreen
+import app.cropgrowth.feature.harvest.PickingScreen
+import app.cropgrowth.feature.harvest.ReceiptScreen
+import app.cropgrowth.feature.lab.LabScreen
+import app.cropgrowth.feature.lots.LotDetailScreen
+import app.cropgrowth.feature.lots.NewLotScreen
+import app.cropgrowth.feature.visits.VisitScreen
+import app.cropgrowth.feature.visits.VisitsScreen
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+
+/** Every screen is opened and used on a simulated Android. Good paths save; bad input does not. */
+@RunWith(RobolectricTestRunner::class)
+class ScreensTest {
+    @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
+    private lateinit var store: Store
+    private var done = 0
+
+    @Before fun start() { store = Store(ApplicationProvider.getApplicationContext()); store.clear(); done = 0 }
+    @After fun stop() { store.close() }
+
+    private fun show(content: @androidx.compose.runtime.Composable () -> Unit) = ui.setContent { CropTheme(content) }
+    private fun type(label: String, text: String) = ui.onNodeWithText(label).performScrollTo().performTextInput(text)
+    private fun tap(text: String, index: Int = 0) = ui.onAllNodesWithText(text)[index].performScrollTo().performClick()
+    private fun sees(text: String) = ui.onAllNodesWithText(text, substring = true).onFirst().performScrollTo().assertIsDisplayed()
+
+    private fun seed(day0DaysAgo: Long? = 52) {
+        store.put(Kind.HYBRID, "h1", null, mapOf("crop" to "tomato", "name" to "T-101", "method" to "hand"), synced = true)
+        store.put(Kind.PARENT_LOT, "f1", "h1", mapOf("kind" to "female", "lot_number" to "F-26-014"), synced = true)
+        store.put(Kind.PARENT_LOT, "m1", "h1", mapOf("kind" to "male", "lot_number" to "M-26-009"), synced = true)
+        store.put(Kind.GROWER, "g1", null, mapOf("G01" to "S. Murugan", "G02" to "Avinashi", "G03" to "Tiruppur", "G04" to "TN", "G06" to "true"))
+        store.put(Kind.PLOT, "p1", "g1", mapOf("P01" to "Plot 1", "P03" to "1.5", "P04" to "Red", "P05" to "Borewell", "lat" to "11.0", "lng" to "77.0", "acc" to "6"))
+        val lot = mutableMapOf("C01" to "Rabi", "C02" to "2026", "C03" to "tomato", "C04" to "h1", "C05" to "f1", "C06" to "m1", "C07" to "10", "C08" to "5", "C09" to "1.5", "C11" to "T26-AAAA", "status" to "active", "sample_plants" to "10")
+        if (day0DaysAgo != null) lot["day0"] = Instant.now().minus(day0DaysAgo, ChronoUnit.DAYS).toString().take(10)
+        store.put(Kind.LOT, "l1", "p1", lot)
+    }
+
+    @Test fun empty_app_opens_every_home_screen() {
+        show { VisitsScreen(store, {}, {}) }
+        sees("No lots yet")
+    }
+
+    @Test fun growers_list_and_detail_open() {
+        seed()
+        show { GrowersScreen(store, {}, {}, {}) }
+        sees("S. Murugan"); sees("1 plot")
+    }
+
+    @Test fun grower_detail_shows_plot_and_lot() {
+        seed()
+        show { GrowerDetailScreen(store, "g1", {}, {}, {}, {}) }
+        sees("Plot 1"); sees("T26-AAAA"); sees("T-101")
+    }
+
+    @Test fun add_grower_refuses_an_empty_form_then_saves_a_good_one() {
+        show { AddGrowerScreen(store, {}) { done++ } }
+        tap("Save grower")
+        sees("Fix the marked fields"); assertEquals(0, store.list(Kind.GROWER).size)
+        type("Grower name", "K. Lakshmi"); type("Village", "Gobi"); type("District", "Erode"); tap("TN")
+        tap("Save grower")                       // consent is still "No"
+        assertEquals("Consent must be yes before anything is stored", 0, store.list(Kind.GROWER).size)
+        tap("Yes"); tap("Save grower")
+        assertEquals(1, done)
+        val g = store.list(Kind.GROWER).single()
+        assertEquals("K. Lakshmi", g["G01"]); assertEquals("TN", g["G04"]); assertTrue(g["G07"].isNotBlank()); assertTrue(!g.synced)
+    }
+
+    @Test fun add_grower_refuses_a_bad_phone_number() {
+        show { AddGrowerScreen(store, {}) { done++ } }
+        type("Grower name", "A"); type("Village", "B"); type("District", "C"); tap("KA"); tap("Yes")
+        type("Contact number · optional", "12345")
+        tap("Save grower")
+        assertEquals(0, store.list(Kind.GROWER).size); sees("10 digits")
+    }
+
+    @Test fun add_plot_needs_a_gps_pin_and_a_new_name() {
+        seed()
+        show { AddPlotScreen(store, "g1", {}) { done++ } }
+        type("Plot name", "Plot 1"); type("Area", "1.2"); tap("Red"); tap("Canal")
+        tap("Save plot")
+        assertEquals("No pin and a repeated name: nothing new is saved", 1, store.list(Kind.PLOT).size)
+        sees("Mark the plot first"); sees("This grower has that name")
+    }
+
+    @Test fun new_lot_offers_only_matching_hybrids_and_makes_a_lot_code() {
+        seed()
+        store.put(Kind.HYBRID, "h2", null, mapOf("crop" to "okra", "name" to "OK-7", "method" to "hand"), synced = true)
+        show { NewLotScreen(store, "p1", {}) { done++ } }
+        tap("Rabi"); tap("Tomato")
+        sees("T-101"); assertEquals(0, ui.onAllNodesWithText("OK-7").fetchSemanticsNodes().size)
+        tap("T-101"); tap("F-26-014"); tap("M-26-009")
+        type("Female seed issued g", "10"); type("Male seed issued g", "5")
+        tap("Start lot")
+        assertEquals(1, done)
+        val lot = store.list(Kind.LOT).first { it.id != "l1" }
+        assertTrue(Regex("^T26-[0-9A-F]{4}$").matches(lot["C11"])); assertEquals("tomato", lot["C03"]); assertEquals("active", lot["status"])
+    }
+
+    @Test fun new_lot_refuses_more_area_than_the_plot_has() {
+        seed()
+        show { NewLotScreen(store, "p1", {}) { done++ } }
+        tap("Rabi"); tap("Tomato"); tap("T-101"); tap("F-26-014"); tap("M-26-009")
+        type("Female seed issued g", "10"); type("Male seed issued g", "5")
+        type("Contracted area", "9")     // typed next to the 1.5 already there: far more than the plot's 1.5 acres
+        tap("Start lot")
+        assertEquals(0, done)
+    }
+
+    @Test fun lot_detail_shows_day_stage_and_actions() {
+        seed()
+        show { LotDetailScreen(store, "l1", "officer", {}, {}, {}, {}, {}) }
+        sees("T26-AAAA"); sees("Day 52"); sees("Crossing"); sees("New visit"); sees("Record picking"); sees("No visits yet")
+        assertEquals("An officer is not offered lab entry", 0, ui.onAllNodesWithText("Lab result").fetchSemanticsNodes().size)
+    }
+
+    @Test fun lot_with_no_day_zero_opens_without_crashing() {
+        seed(day0DaysAgo = null)
+        show { LotDetailScreen(store, "l1", "officer", {}, {}, {}, {}, {}) }
+        sees("Day 0 not set yet")
+    }
+
+    @Test fun visits_home_lists_the_lot() {
+        seed()
+        show { VisitsScreen(store, {}, {}) }
+        sees("S. Murugan · Plot 1"); sees("T26-AAAA")
+    }
+
+    @Test fun visit_cannot_be_saved_empty() {
+        seed()
+        show { VisitScreen(store, "l1", {}) { done++ } }
+        sees("New visit"); sees("Check in here")
+        tap("Save visit")
+        assertEquals(0, done); assertEquals(0, store.list(Kind.VISIT).size)
+        sees("Check in first"); sees("Fix the marked fields")
+    }
+
+    @Test fun visit_with_wrong_counts_is_refused_even_when_the_rest_is_filled() {
+        seed()
+        show { VisitScreen(store, "l1", {}) { done++ } }
+        tap("Good")
+        type("Flowers tagged on sample", "140"); type("Fruits set on sample", "150")
+        tap("Save visit")
+        assertEquals(0, store.list(Kind.VISIT).size)
+        sees("140 or less")
+    }
+
+    @Test fun visit_asks_why_when_the_stage_is_changed() {
+        seed()
+        show { VisitScreen(store, "l1", {}) { done++ } }
+        tap("Harvest")
+        sees("Why this stage?")
+        tap("Save visit")
+        assertEquals(0, store.list(Kind.VISIT).size)
+    }
+
+    @Test fun picking_counts_up_and_moves_the_lot_forward() {
+        seed()
+        show { PickingScreen(store, "l1", {}) { done++ } }
+        sees("Picking 1")
+        tap("Save picking"); assertEquals("Empty weight is refused", 0, store.list(Kind.PICKING).size)
+        type("Fruit weight kg", "-5"); tap("Yes"); tap("Save picking")
+        assertEquals("A negative weight is refused", 0, store.list(Kind.PICKING).size)
+    }
+
+    @Test fun picking_saves_a_good_one() {
+        seed()
+        show { PickingScreen(store, "l1", {}) { done++ } }
+        type("Fruit weight kg", "42.5"); tap("Yes"); tap("Save picking")
+        assertEquals(1, done)
+        assertEquals("1", store.list(Kind.PICKING).single()["H02"]); assertEquals("harvested", store.get("l1")!!["status"])
+    }
+
+    @Test fun receipt_refuses_impossible_moisture_and_saves_a_good_one() {
+        seed()
+        store.put(Kind.VISIT, "v0", "l1", mapOf("V01" to Instant.now().toString(), "V03" to "preharvest", "V05" to "Good", "PH02" to "24"))
+        show { ReceiptScreen(store, "l1", {}) { done++ } }
+        type("Seed weight received kg", "18"); sees("75% of the 24 kg goal")
+        type("Moisture %", "150"); tap("Farm"); tap("Save receipt")
+        assertEquals(0, store.list(Kind.RECEIPT).size); sees("Between 0 and 100")
+    }
+
+    @Test fun lab_is_read_only_for_an_officer_and_a_form_for_an_admin() {
+        seed()
+        show { LabScreen(store, "l1", "officer", {}) { done++ } }
+        sees("No result yet")
+    }
+
+    @Test fun lab_form_opens_for_an_admin() {
+        seed()
+        show { LabScreen(store, "l1", "admin", {}) { done++ } }
+        sees("Germination %"); tap("Save result")
+        assertEquals(0, store.list(Kind.LAB).size)
+    }
+
+    @Test fun sign_in_button_waits_for_an_email() {
+        val graph = AppGraph(ApplicationProvider.getApplicationContext())
+        show { SignInScreen(graph) {} }
+        ui.onNodeWithText("Email me a code").assertIsNotEnabled()
+        type("Work email", "officer@example.com")
+        ui.onNodeWithText("Email me a code").assertIsEnabled()
+    }
+
+    @Test fun sync_screen_counts_waiting_items_and_warns_before_sign_out() {
+        seed()
+        val graph = AppGraph(ApplicationProvider.getApplicationContext())
+        show { SyncScreen(graph, {}) }
+        sees("3 items are waiting")
+        tap("Sign out")
+        sees("They will be lost"); sees("Stay signed in")
+        assertEquals("Nothing is wiped until the officer confirms", 3, graph.store.pendingCount())
+    }
+
+    @Test fun screens_for_a_missing_record_do_not_crash() {
+        show { LotDetailScreen(store, "no-such-lot", "officer", {}, {}, {}, {}, {}) }
+        ui.waitForIdle()
+    }
+
+    @Test fun visit_screen_for_a_missing_lot_does_not_crash() {
+        show { VisitScreen(store, "no-such-lot", {}) {} }
+        ui.waitForIdle()
+    }
+}

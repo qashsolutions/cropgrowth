@@ -67,6 +67,9 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
             session.lastSync = System.currentTimeMillis()
         } catch (e: ApiException) {
             return SyncReport(sent, failed, e.message)
+        } catch (e: Exception) {
+            // Whatever the server sent, the app keeps running and the work stays on the phone.
+            return SyncReport(sent, failed, "Sync stopped. Try again.")
         }
         return SyncReport(sent, failed, firstError)
     }
@@ -144,14 +147,14 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
 
     /** Lists the admin keeps: hybrids, parent seed lots, crop settings. */
     private suspend fun pullLists() {
-        for (row in api.select("hybrids", "select=id,crop,name,method")) row.jsonObject.let { o ->
-            store.putPulled(Kind.HYBRID, o.text("id")!!, null, mapOf("crop" to o.text("crop").orEmpty(), "name" to o.text("name").orEmpty(), "method" to o.text("method").orEmpty()))
+        for (row in api.select("hybrids", "select=id,crop,name,method")) (row as? JsonObject)?.let { o ->
+            store.putPulled(Kind.HYBRID, o.text("id") ?: return@let, null, mapOf("crop" to o.text("crop").orEmpty(), "name" to o.text("name").orEmpty(), "method" to o.text("method").orEmpty()))
         }
-        for (row in api.select("parent_lots", "select=id,hybrid_id,kind,lot_number")) row.jsonObject.let { o ->
-            store.putPulled(Kind.PARENT_LOT, o.text("id")!!, o.text("hybrid_id"), mapOf("kind" to o.text("kind").orEmpty(), "lot_number" to o.text("lot_number").orEmpty()))
+        for (row in api.select("parent_lots", "select=id,hybrid_id,kind,lot_number")) (row as? JsonObject)?.let { o ->
+            store.putPulled(Kind.PARENT_LOT, o.text("id") ?: return@let, o.text("hybrid_id"), mapOf("kind" to o.text("kind").orEmpty(), "lot_number" to o.text("lot_number").orEmpty()))
         }
-        for (row in api.select("crop_templates", "select=crop,stage_days,settings")) row.jsonObject.let { o ->
-            store.putPulled(Kind.TEMPLATE, "template-" + o.text("crop"), null, mapOf(
+        for (row in api.select("crop_templates", "select=crop,stage_days,settings")) (row as? JsonObject)?.let { o ->
+            store.putPulled(Kind.TEMPLATE, "template-" + (o.text("crop") ?: return@let), null, mapOf(
                 "crop" to o.text("crop").orEmpty(), "stage_days" to (o["stage_days"]?.toString() ?: ""), "settings" to (o["settings"]?.toString() ?: "")))
         }
     }
@@ -161,24 +164,24 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
         for (kind in listOf(Kind.GROWER, Kind.PLOT, Kind.LOT, Kind.PICKING, Kind.RECEIPT, Kind.LAB)) {
             val table = TABLES.getValue(kind)
             for (row in api.select(table.name)) {
-                val o = row.jsonObject
+                val o = row as? JsonObject ?: continue
                 val values = HashMap<String, String>()
                 for ((field, column) in table.columns) o.text(column)?.let { values[field] = fromServer(column, it) }
                 if (kind == Kind.LOT) {
                     store.get(values["C04"].orEmpty())?.let { values["C03"] = it["crop"] }
                     o["stage_days"]?.takeIf { it !is JsonNull }?.let { values["stage_days"] = it.toString() }
                 }
-                val id = o.text("id")!!
+                val id = o.text("id") ?: continue
                 if (kind == Kind.LOT && store.get(id)?.get("day0_push") == "1") continue   // a day 0 is still waiting to go up
                 store.putPulled(kind, id, table.parentColumn?.let { o.text(it) }, values)
             }
         }
         for (row in api.select("visits", "select=id,lot_id,visited_at,stage,crop_condition,on_site,data")) {
-            val o = row.jsonObject
+            val o = row as? JsonObject ?: continue
             val values = hashMapOf("V01" to o.text("visited_at").orEmpty(), "V03" to o.text("stage").orEmpty(),
                 "V05" to fromServer("crop_condition", o.text("crop_condition").orEmpty()), "on_site" to o.text("on_site").orEmpty())
             (o["data"] as? JsonObject)?.forEach { (k, v) -> (v as? JsonPrimitive)?.let { values[k] = it.content } }
-            store.putPulled(Kind.VISIT, o.text("id")!!, o.text("lot_id"), values)
+            store.putPulled(Kind.VISIT, o.text("id") ?: continue, o.text("lot_id"), values)
         }
     }
 }

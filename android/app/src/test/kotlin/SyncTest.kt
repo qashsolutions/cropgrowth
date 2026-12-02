@@ -1,0 +1,144 @@
+import androidx.test.core.app.ApplicationProvider
+import app.cropgrowth.core.data.Api
+import app.cropgrowth.core.data.Kind
+import app.cropgrowth.core.data.PlainSync
+import app.cropgrowth.core.data.Session
+import app.cropgrowth.core.data.Store
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.io.File
+
+/** The sync engine against a fake server: what it sends, and how it copes when the server misbehaves. */
+@RunWith(RobolectricTestRunner::class)
+class SyncTest {
+    private lateinit var server: MockWebServer
+    private lateinit var store: Store
+    private lateinit var session: Session
+    private lateinit var sync: PlainSync
+    private val seen = ArrayList<Pair<String, String>>()            // "METHOD path" to body
+    private var reply: (RecordedRequest) -> MockResponse? = { null }  // per-test override
+
+    @Before fun start() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        store = Store(context); store.clear()
+        session = Session(context)
+        session.accessToken = "token-1"; session.refreshToken = "refresh-1"; session.userId = "officer-1"; session.companyId = "company-1"; session.role = "officer"
+        server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val body = if (request.path!!.startsWith("/storage/")) "(file)" else request.body.readUtf8()
+                synchronized(seen) { seen += "${request.method} ${request.path!!.substringBefore('?')}" to body }
+                reply(request)?.let { return it }
+                return if (request.method == "GET") MockResponse().setBody("[]") else MockResponse().setResponseCode(201)
+            }
+        }
+        server.start()
+        sync = PlainSync(Api(server.url("/").toString().replace("localhost", "127.0.0.1"), "publishable", session, localTestServer = true), store, session)
+    }
+    @After fun stop() { runCatching { server.shutdown() }; store.close() }
+
+    private fun body(path: String): JsonObject = Json.parseToJsonElement(seen.first { it.first == "POST $path" }.second).jsonObject
+    private fun text(o: JsonObject, key: String) = (o[key] as? JsonPrimitive)?.content
+
+    private fun seedVisit(): String {
+        store.put(Kind.GROWER, "g1", null, mapOf("G01" to "Murugan", "G02" to "V", "G03" to "D", "G04" to "TN", "G06" to "true"))
+        store.put(Kind.PLOT, "p1", "g1", mapOf("P01" to "Plot 1", "P03" to "1.5", "P04" to "Red", "P05" to "Borewell", "lat" to "11.0", "lng" to "77.0", "acc" to "6"))
+        store.put(Kind.LOT, "l1", "p1", mapOf("C01" to "Rabi", "C02" to "2026", "C03" to "tomato", "C04" to "h1", "C05" to "f1", "C06" to "m1", "C07" to "10", "C08" to "5", "C09" to "1.5", "C11" to "T26-AAAA", "status" to "active"))
+        val photo = File.createTempFile("photo", ".jpg").apply { writeText("jpg") }
+        store.put(Kind.VISIT, "v1", "l1", mapOf("V01" to "2026-12-01T05:00:00Z", "V03" to "crossing", "V05" to "Good", "V06" to photo.path, "V12" to photo.path,
+            "lat" to "11.0001", "lng" to "77.0", "acc" to "5", "suggested" to "crossing", "on_site" to "true",
+            "X01" to "true", "X04" to "10", "X05" to "140", "X06" to "62", "V11" to "All fine", "V04" to ""))
+        return "v1"
+    }
+
+    @Test fun sends_everything_in_order_with_the_right_shape() = runBlocking {
+        seedVisit()
+        val report = sync.sync()
+        assertEquals(0, report.failed); assertNull(report.message); assertEquals(4, report.sent)
+        val posts = seen.filter { it.first.startsWith("POST") }.map { it.first.removePrefix("POST ") }
+        // Parents go before children. Photos go before the visit row that points at them.
+        assertTrue(posts.indexOf("/rest/v1/growers") < posts.indexOf("/rest/v1/plots"))
+        assertTrue(posts.indexOf("/rest/v1/plots") < posts.indexOf("/rest/v1/lots"))
+        assertTrue(posts.indexOf("/storage/v1/object/visit-selfies/company-1/v1/selfie.jpg") < posts.indexOf("/rest/v1/visits"))
+        assertTrue(posts.indexOf("/rest/v1/visits") < posts.indexOf("/rest/v1/visit_photos"))
+
+        val grower = body("/rest/v1/growers")
+        assertEquals("company-1", text(grower, "company_id")); assertEquals("officer-1", text(grower, "created_by")); assertEquals("Murugan", text(grower, "name"))
+        val visit = body("/rest/v1/visits")
+        assertEquals("officer-1", text(visit, "officer_id")); assertEquals("good", text(visit, "crop_condition")); assertEquals("crossing", text(visit, "suggested_stage"))
+        assertFalse("The phone must not claim on-site; the server decides", visit.containsKey("on_site"))
+        assertFalse(visit.containsKey("override_reason"))
+        val data = visit["data"]!!.jsonObject
+        assertEquals(setOf("X01", "X04", "X05", "X06", "V11"), data.keys)                      // field ids only: no lat, suggested, on_site
+        assertEquals("140", data["X05"].toString()); assertEquals("true", data["X01"].toString())  // real numbers and booleans, not text
+        assertEquals(0, store.pendingCount())
+    }
+
+    @Test fun a_refused_row_stays_waiting_and_the_rest_still_go() = runBlocking {
+        seedVisit()
+        reply = { r -> if (r.path!!.startsWith("/rest/v1/plots")) MockResponse().setResponseCode(403).setBody("""{"message":"new row violates row-level security policy"}""") else null }
+        val report = sync.sync()
+        assertEquals(1, report.failed); assertNotNull(report.message)
+        assertFalse(store.get("p1")!!.synced)
+        assertTrue(store.get("g1")!!.synced)
+    }
+
+    @Test fun an_expired_sign_in_is_renewed_once_and_retried() = runBlocking {
+        store.put(Kind.GROWER, "g1", null, mapOf("G01" to "A", "G02" to "V", "G03" to "D", "G04" to "TN", "G06" to "true"))
+        reply = { r ->
+            when {
+                r.path!!.startsWith("/auth/v1/token") -> MockResponse().setBody("""{"access_token":"token-2","refresh_token":"refresh-2"}""")
+                r.getHeader("Authorization") == "Bearer token-1" -> MockResponse().setResponseCode(401).setBody("""{"message":"JWT expired"}""")
+                else -> null
+            }
+        }
+        val report = sync.sync()
+        assertEquals(0, report.failed); assertEquals("token-2", session.accessToken); assertTrue(store.get("g1")!!.synced)
+    }
+
+    @Test fun no_connection_loses_nothing() = runBlocking {
+        seedVisit()
+        server.shutdown()
+        val report = sync.sync()
+        assertNotNull(report.message)
+        assertEquals(4, store.pendingCount())
+    }
+
+    @Test fun a_wifi_login_page_or_broken_reply_does_not_crash_the_app() = runBlocking {
+        seedVisit()
+        for (junk in listOf("<html><body>Please log in to this WiFi</body></html>", "", "{", "null", "{\"not\":\"a list\"}", "[1,2,3]", "[{\"no_id\":1}]", "[{\"id\":null}]")) {
+            reply = { r -> if (r.method == "GET") MockResponse().setBody(junk) else null }
+            val report = sync.sync()            // must return, never throw
+            if (!junk.startsWith("[")) assertNotNull("junk reply '$junk' was treated as a clean sync", report.message)
+        }
+        assertNotNull(store.get("g1"))
+    }
+
+    @Test fun hostile_server_rows_cannot_overwrite_unsynced_work() = runBlocking {
+        store.put(Kind.GROWER, "g1", null, mapOf("G01" to "Mine, not synced", "G02" to "V", "G03" to "D", "G04" to "TN", "G06" to "true"))
+        reply = { r ->
+            if (r.method == "GET" && r.path!!.startsWith("/rest/v1/growers")) MockResponse().setBody("""[{"id":"g1","name":"Overwritten","village":"x","district":"y","state":"KA","consent":true}]""")
+            else if (r.method == "POST" && r.path!!.startsWith("/rest/v1/growers")) MockResponse().setResponseCode(500).setBody("oops")
+            else null
+        }
+        sync.sync()
+        assertEquals("Mine, not synced", store.get("g1")!!["G01"])
+    }
+}

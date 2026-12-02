@@ -8,7 +8,18 @@ Native Kotlin and Jetpack Compose. Package `app.cropgrowth`. Android 13 and newe
    Android Studio adds `sdk.dir` itself. This file is never committed.
 3. Run the `app` configuration on a phone or emulator.
 
-Command line: `./gradlew :app:assembleDebug` and `./gradlew :core:rules:test`.
+Command line: `./gradlew :app:assembleDebug` builds the app. `./gradlew test` runs every test.
+
+## Tests (no phone needed)
+| Tests | What they prove |
+|---|---|
+| `core/rules` RulesTest | Rules R1 to R10 give the spec's worked answers |
+| `core/rules` NegativeRulesTest | Bad and hostile input is refused and never crashes |
+| `app` ScreensTest | Every screen opens on a simulated Android; good forms save, bad ones do not |
+| `app` SyncTest | The sync engine against a fake server: order, shape, refusals, expired sign-in, no signal, junk replies |
+
+The screen and sync tests use Robolectric, which fakes Android on the plain Java machine.
+They cannot test the camera, GPS, the lock prompt or real network conditions.
 
 ## Modules
 | Module | What it holds | May depend on |
@@ -30,7 +41,7 @@ The root build file fails the build if a feature depends on another feature (bui
 - No AI anywhere. Every number comes from `core:rules`.
 
 ## Not done or not tested yet
-- Never run on a phone or emulator. It compiles and the rule tests pass; that is all that is proven.
+- Never run on a real phone or emulator. Screens are tested on a simulated Android only.
 - The Supabase sign-in email must include the code (`{{ .Token }}`) for the code screen to work.
 - The selfie uses the phone's camera app, which cannot be forced to the front camera.
 - Photos sync one by one with no resume. Large backlogs on weak signal are untested.
