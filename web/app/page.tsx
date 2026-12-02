@@ -166,7 +166,7 @@ export default function Home() {
               <p>The first 10 companies get 50% off the Growth plan. It needs a 4-year plan. New features during your term are included.</p>
             </div>
             <p className="hint" style={{ marginTop: 12 }}>After the trial, you pay up front, for a season or a year. Prices are in Indian rupees. Taxes are extra.</p>
-            <p className="hint">If a plan ends, you keep access for 10 business days. We email a reminder every other day.</p>
+            <p className="hint">If a plan ends, you keep access for 10 business days.</p>
           </div>
         </section>
 

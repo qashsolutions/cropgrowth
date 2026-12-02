@@ -82,14 +82,6 @@ export default function Settings() {
         <span className="hint" style={{ flexBasis: '100%' }}>The area unit locks once a plot exists.</span>
       </form>
 
-      <h2><Icon name="list" size={16} />Your plan</h2>
-      <div className="card row" style={{ gap: 32 }}>
-        <div><div className="hint">Plan</div><strong style={{ textTransform: 'capitalize' }}>{company?.plan ?? ''}</strong></div>
-        <div><div className="hint">Officer seats</div><strong>{company?.officer_seat_limit ?? ''}</strong></div>
-        <div><div className="hint">Admin seats</div><strong>{company?.admin_seat_limit ?? ''}</strong></div>
-        <span className="hint" style={{ flexBasis: '100%' }}>Need more seats? Ask us and we will add them.</span>
-      </div>
-
       <h2><Icon name="clock" size={16} />Recent sign-ins</h2>
       <div className="tablebox">
         <table>

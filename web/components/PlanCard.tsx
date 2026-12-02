@@ -28,6 +28,7 @@ export function PlanCard() {
         </div>
         <span className="hint">{a.visits_per_day} visits per officer each day. {a.photos_per_visit} photos per visit, {a.max_photo_mb} MB each.</span>
         <span className="hint">Seats count people plus open invites. Storage updates every 10 minutes.</span>
+        <span className="hint">Need more seats or storage? Ask us.</span>
       </div>
     </>
   );
