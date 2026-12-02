@@ -10,6 +10,9 @@ type Row = {
   crop: string; hybrid: string; season: string; year: number; status: string; day_no: number | null; stage: string;
   last_visit: string | null; next_due: string; days_late: number; fruit_set: number | null; open_flags: number;
 };
+type Person = { id: string; email: string; status: string };
+type Org = { id: string; code: string; name: string; village: string };
+type Team = { officers: Person[]; organisers: Org[]; growers: { id: string; organiser_id: string | null }[]; links: { grower_id: string; officer_id: string }[] };
 type Key = 'state' | 'officers' | 'organiser' | 'crop' | 'stage';
 type Node = { key: string; label: string; rows: Row[]; children: Node[] };
 
@@ -45,19 +48,73 @@ export default function Lots() {
   const [picked, setPicked] = useState<{ key: string; label: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [team, setTeam] = useState<Team | null>(null);
 
   useEffect(() => {
-    supabase().rpc('lot_overview_team').then(({ data, error: e }) => {
+    const db = supabase();
+    db.rpc('lot_overview_team').then(({ data, error: e }) => {
       if (e) setError(e.message); else setRows((data as Row[]) ?? []);
       setLoaded(true);
     });
-  }, []);
+    if (officer) return;
+    // Everyone on the team, including people with no lots yet.
+    Promise.all([
+      db.from('profiles').select('id,email,status').eq('role', 'officer').order('email'),
+      db.from('organisers').select('id,code,name,village').order('code'),
+      db.from('growers').select('id,organiser_id'),
+      db.from('grower_officers').select('grower_id,officer_id'),
+    ]).then(([p, o, g, a]) => {
+      const problem = p.error ?? o.error ?? g.error ?? a.error;
+      if (problem) { setError(problem.message); return; }
+      setTeam({ officers: (p.data as Person[]) ?? [], organisers: (o.data as Org[]) ?? [], growers: (g.data as Team['growers']) ?? [], links: (a.data as Team['links']) ?? [] });
+    });
+  }, [officer]);
 
   const seasons = useMemo(() => [...new Set(rows.map((r) => `${r.season} ${r.year}`))], [rows]);
   const inSeason = useMemo(() => rows.filter((r) => season === 'All' || `${r.season} ${r.year}` === season), [rows, season]);
   const tree = useMemo(() => group(inSeason, keys), [inSeason, officer]); // eslint-disable-line react-hooks/exhaustive-deps
   const pathOf = (r: Row) => keys.map((k) => `/${r[k]}`).join('');
   const shown = picked ? inSeason.filter((r) => pathOf(r).startsWith(picked.key)) : inSeason;
+
+  // Side-by-side scorecards. Lots, late and flagged follow the season filter; growers are all-time.
+  const lastVisit = (rs: Row[]) => rs.map((r) => r.last_visit).filter(Boolean).sort().pop() as string | undefined;
+  const officerCards = useMemo(() => (team?.officers ?? []).map((p) => {
+    const rs = inSeason.filter((r) => r.officers.split(', ').includes(p.email));
+    const growerIds = new Set(team!.links.filter((l) => l.officer_id === p.id).map((l) => l.grower_id));
+    const orgs = new Set(team!.growers.filter((g) => growerIds.has(g.id) && g.organiser_id).map((g) => g.organiser_id));
+    return { key: p.id, name: p.email.split('@')[0], note: p.status === 'active' ? '' : p.status, extra: orgs.size, growers: growerIds.size, rs };
+  }).sort((a, b) => late(b.rs) - late(a.rs) || b.rs.length - a.rs.length), [team, inSeason]);
+  const organiserCards = useMemo(() => (team?.organisers ?? []).map((o) => {
+    const rs = inSeason.filter((r) => r.organiser === `${o.code} · ${o.name}`);
+    const growerIds = new Set(team!.growers.filter((g) => g.organiser_id === o.id).map((g) => g.id));
+    const people = new Set(team!.links.filter((l) => growerIds.has(l.grower_id)).map((l) => l.officer_id));
+    const names = team!.officers.filter((p) => people.has(p.id)).map((p) => p.email.split('@')[0]).join(', ');
+    return { key: o.id, name: `${o.code} · ${o.name}`, note: o.village, extra: names || 'None yet', growers: growerIds.size, rs };
+  }).sort((a, b) => late(b.rs) - late(a.rs) || b.rs.length - a.rs.length), [team, inSeason]);
+
+  const scorecard = (title: string, icon: string, extraTitle: string, cards: typeof organiserCards | typeof officerCards, empty: string) => (
+    <>
+      <h2><Icon name={icon} size={16} />{title}</h2>
+      <div className="tablebox">
+        <table>
+          <thead><tr><th>Name</th><th>{extraTitle}</th><th>Growers</th><th>Lots</th><th>Late</th><th>Flagged</th><th>Last visit</th></tr></thead>
+          <tbody>
+            {cards.map((c) => (
+              <tr key={c.key}>
+                <td>{c.name}{c.note && <span className="hint"> · {c.note}</span>}</td>
+                <td style={{ whiteSpace: 'normal' }}>{c.extra}</td>
+                <td>{c.growers}</td><td>{c.rs.length}</td>
+                <td>{late(c.rs) > 0 ? <span className="tag" style={{ color: 'var(--warn)' }}><Icon name="alert" size={16} />{late(c.rs)}</span> : 0}</td>
+                <td>{flagged(c.rs) > 0 ? <span className="tag" style={{ color: 'var(--warn)' }}><Icon name="flag" size={16} />{flagged(c.rs)}</span> : 0}</td>
+                <td>{lastVisit(c.rs) ? day(lastVisit(c.rs)!) : <span className="hint">None yet</span>}</td>
+              </tr>
+            ))}
+            {team && cards.length === 0 && <tr><td colSpan={7} className="hint">{empty}</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
 
   const counts = (rs: Row[]) => (
     <>
@@ -103,13 +160,17 @@ export default function Lots() {
       </div>
       {error && <span className="err"><Icon name="alert" />{error}</span>}
       <div className="row" style={{ alignItems: 'stretch' }}>
-        {!officer && stat('Officers', new Set(inSeason.flatMap((r) => r.officers.split(', '))).size, 'user', false)}
-        {!officer && stat('Organisers', new Set(inSeason.map((r) => r.organiser).filter((o) => o !== 'No organiser')).size, 'building', false)}
-        {stat('Growers', growersIn(inSeason), 'pin', false)}
+        {!officer && stat('Officers', team?.officers.length ?? 0, 'user', false)}
+        {!officer && stat('Organisers', team?.organisers.length ?? 0, 'building', false)}
+        {stat('Growers', officer ? growersIn(inSeason) : team?.growers.length ?? 0, 'pin', false)}
         {stat('Active lots', inSeason.filter((r) => r.status === 'active').length, 'leaf', false)}
         {stat('Late visits', late(inSeason), 'alert', true)}
         {stat('Flagged', flagged(inSeason), 'flag', true)}
       </div>
+
+      {!officer && scorecard('Officers', 'user', 'Organisers', officerCards, 'No officers yet. Invite them on the Users page.')}
+      {!officer && scorecard('Organisers', 'building', 'Works with', organiserCards, 'No organisers yet. Officers add them in the phone app.')}
+      {!officer && <span className="hint">Most late first. Each organiser has one row, across all officers.</span>}
 
       <h2><Icon name="list" size={16} />{keys.map((k) => LEVEL[k].title).join(', then ')}</h2>
       <div className={`tablebox tree${officer ? ' two' : ''}`}>
