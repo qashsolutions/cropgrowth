@@ -102,3 +102,4 @@
 | 2026-12-02 | `lot_projection()` kept; `lot_outlook()` added with three more columns and the old name reads it | Hard rule 4: never drop. My first draft dropped and re-created the function | Fixed before it ran |
 | 2026-12-02 | Prices: Seasonal ₹8,000 a season, Starter ₹1,20,000 a year, Growth ₹4,00,000 a year. New Enterprise plan with no listed price: the card says "Talk to us" | Owner's decision | Migration 0024, a data change in the `plans` table only. Enterprise starts a company at 5 admins, 100 officers and 250 GB; the product owner sets the real figures per company. Storage is still one number per plan, so two Enterprise companies cannot yet have different storage |
 | 2026-12-02 | Payments: Stripe later, once the Android app is published | Owner's decision | Until then the product owner records paid-until dates by hand |
+| 2026-12-03 | Seasonal price is ₹12,000 a season | Owner's decision | Migration 0026, one row in the `plans` table |
