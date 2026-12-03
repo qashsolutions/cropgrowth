@@ -2,8 +2,12 @@ import Link from 'next/link';
 import { Icon } from '@/components/Icon';
 import { Help } from '@/components/Help';
 import { Plans } from '@/components/Plans';
+import { CROP_LABEL } from '@/lib/defaults';
 import { AskForm } from '@/components/AskForm';
 import { Phone } from '@/components/Phone';
+
+// The crop names come from the same list the product uses, so this line cannot fall behind.
+const CROPS = Object.values(CROP_LABEL);
 
 const VALUE = [
   ['alert', 'No more missed visits', 'Each plot is due once a week. You see who is late, today.'],
@@ -82,7 +86,8 @@ export default function Home() {
               <a href="#ask" className="btn"><Icon name="check" />Try free for a month</a>
               <a href="#how" className="btn ghost"><Icon name="phone" />See how it works</a>
             </div>
-            <span className="hint">Built for vegetable crops. We start with Tomato, Chilli and Okra.</span>
+            <span className="hint">Built for {CROPS.length} vegetable seed crops.</span>
+            <span className="hint">{CROPS.join(', ')}.</span>
           </div>
           <Phone screen="Main" label="This week’s visits" large />
         </div>
@@ -163,6 +168,7 @@ export default function Home() {
             <Plans />
             <div className="mk-card" style={{ marginTop: 16 }}>
               <h3>Founders plan</h3>
+              <div><span className="mk-price">50% off, first 10 customers</span></div>
               <p>The first 10 companies get 50% off the Growth plan. It needs a 4-year plan. New features during your term are included.</p>
             </div>
             <p className="hint" style={{ marginTop: 12 }}>After the trial, you pay up front, for a season or a year. Prices are in Indian rupees. Taxes are extra.</p>
