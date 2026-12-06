@@ -7,4 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "cropgrowth"
 include(":app", ":templates", ":core:rules", ":core:data", ":core:ui")
-include(":feature:growers", ":feature:lots", ":feature:visits", ":feature:harvest", ":feature:lab")
+include(":feature:growers", ":feature:lots", ":feature:visits", ":feature:harvest", ":feature:lab", ":feature:search")

@@ -1,4 +1,5 @@
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -13,6 +14,7 @@ import androidx.test.core.app.ApplicationProvider
 import app.cropgrowth.AppGraph
 import app.cropgrowth.SignInScreen
 import app.cropgrowth.SyncScreen
+import app.cropgrowth.core.data.Find
 import app.cropgrowth.core.data.Kind
 import app.cropgrowth.core.data.Store
 import app.cropgrowth.core.ui.CropTheme
@@ -21,6 +23,8 @@ import app.cropgrowth.feature.growers.AddOrganiserScreen
 import app.cropgrowth.feature.growers.AddPlotScreen
 import app.cropgrowth.feature.growers.GrowerDetailScreen
 import app.cropgrowth.feature.growers.GrowersScreen
+import app.cropgrowth.feature.growers.OrganiserDetailScreen
+import app.cropgrowth.feature.search.SearchScreen
 import app.cropgrowth.feature.harvest.PickingScreen
 import app.cropgrowth.feature.harvest.ReceiptScreen
 import app.cropgrowth.feature.lab.LabScreen
@@ -65,6 +69,94 @@ class ScreensTest {
         val lot = mutableMapOf("C01" to "Rabi", "C02" to "2026", "C03" to "tomato", "C04" to "h1", "C05" to "f1", "C06" to "m1", "C07" to "10", "C08" to "5", "C09" to "1.5", "C11" to "T26-AAAA", "status" to "active", "sample_plants" to "10")
         if (day0DaysAgo != null) lot["day0"] = app.cropgrowth.core.data.LotInfo.today().minusDays(day0DaysAgo).toString()   // India date, like the app
         store.put(Kind.LOT, "l1", "p1", lot)
+    }
+
+    /** A second district, an organiser and a second crop, on top of seed(). */
+    private fun seedPatch() {
+        seed()
+        store.put(Kind.ORGANISER, "o1", null, mapOf("O01" to "001", "O02" to "B. Gowda", "O06" to "Malur", "O10" to "Kolar", "O11" to "KA"))
+        store.put(Kind.HYBRID, "h2", null, mapOf("crop" to "chilli", "name" to "C-07", "method" to "hand"), synced = true)
+        store.put(Kind.GROWER, "g2", null, mapOf("G01" to "N. Manjunath", "G02" to "Malur", "G03" to "Kolar", "G04" to "KA", "G06" to "true", "G08" to "MAN001", "G17" to "o1"))
+        store.put(Kind.PLOT, "p2", "g2", mapOf("P01" to "Plot 1", "P03" to "1", "P04" to "Red", "P05" to "Borewell", "lat" to "13.0", "lng" to "78.0"))
+        store.put(Kind.LOT, "l2", "p2", mapOf("C01" to "Rabi", "C02" to "2026", "C03" to "chilli", "C04" to "h2", "C09" to "1", "C11" to "C26-BBBB", "status" to "active"))
+    }
+    private fun gone(text: String) = ui.onAllNodesWithText(text, substring = true).assertCountEquals(0)
+
+    @Test fun find_matches_every_word_in_any_order_and_ignores_case() {
+        assertTrue(Find.matches("", "anything")); assertTrue(Find.matches("   ", null))
+        assertTrue(Find.matches("avin MUR", "S. Murugan", "Avinashi")); assertTrue(!Find.matches("mur kolar", "S. Murugan", "Avinashi"))
+        assertTrue(!Find.matches("xyz", "S. Murugan", null)); assertTrue(Find.matches("c26-bb", "C26-BBBB"))
+    }
+
+    @Test fun visits_search_narrows_the_list() {
+        seedPatch()
+        show { VisitsScreen(store, {}, {}) }
+        sees("S. Murugan · Plot 1"); sees("N. Manjunath · Plot 1")
+        type("Search visits", "manju")
+        sees("N. Manjunath · Plot 1"); gone("S. Murugan · Plot 1")
+        type("Search visits", " zzz")
+        sees("No lots match."); gone("N. Manjunath · Plot 1")
+    }
+
+    @Test fun visits_filters_by_district_organiser_and_crop() {
+        seedPatch()
+        show { VisitsScreen(store, {}, {}) }
+        tap("Filter")
+        sees("District"); sees("Organiser"); sees("Crop")
+        tap("Kolar")
+        sees("N. Manjunath · Plot 1"); gone("S. Murugan · Plot 1"); sees("Filter · 1 on")
+        tap("Tomato")                                   // Kolar and tomato: nothing
+        sees("No lots match."); sees("Filter · 2 on")
+        tap("All", 0); tap("001 · B. Gowda")            // any district, this organiser, tomato: still nothing
+        sees("No lots match.")
+        tap("Chilli")
+        sees("N. Manjunath · Plot 1"); gone("S. Murugan · Plot 1")
+    }
+
+    @Test fun growers_search_and_an_organiser_opens() {
+        seedPatch()
+        var opened = ""
+        show { GrowersScreen(store, {}, {}, {}, {}, { opened = it }) }
+        sees("S. Murugan"); sees("N. Manjunath")
+        type("Search growers", "kolar")
+        sees("N. Manjunath"); gone("S. Murugan"); sees("001 · B. Gowda")
+        tap("001 · B. Gowda")
+        assertEquals("o1", opened)
+    }
+
+    @Test fun organiser_detail_lists_growers_and_lots() {
+        seedPatch()
+        var grower = ""; var lot = ""
+        show { OrganiserDetailScreen(store, "o1", {}, { grower = it }, { lot = it }) }
+        sees("001 · B. Gowda"); sees("Malur, Kolar, KA"); sees("1 grower"); sees("1 lot"); sees("Chilli · C26-BBBB")
+        tap("N. Manjunath"); assertEquals("g2", grower)
+        tap("N. Manjunath · Plot 1"); assertEquals("l2", lot)
+    }
+
+    @Test fun organiser_detail_for_a_missing_or_empty_organiser_does_not_crash() {
+        show { OrganiserDetailScreen(store, "nope", {}, {}, {}) }
+        store.put(Kind.ORGANISER, "o9", null, mapOf("O01" to "009", "O02" to "New", "O06" to "V", "O10" to "D", "O11" to "TN"))
+    }
+
+    @Test fun global_search_finds_lots_growers_and_organisers() {
+        seedPatch()
+        var lot = ""; var grower = ""; var organiser = ""
+        show { SearchScreen(store, { grower = it }, { organiser = it }, { lot = it }, {}) }
+        sees("Type a name, village, code or lot ID.")
+        type("Search everything", "kolar")
+        sees("Lots · 1"); sees("Growers · 1"); sees("Organisers · 1"); gone("S. Murugan")
+        tap("N. Manjunath · Plot 1"); assertEquals("l2", lot)
+        tap("N. Manjunath"); assertEquals("g2", grower)
+        tap("001 · B. Gowda"); assertEquals("o1", organiser)
+    }
+
+    @Test fun global_search_by_lot_id_and_nothing_found() {
+        seedPatch()
+        show { SearchScreen(store, {}, {}, {}, {}) }
+        type("Search everything", "t26-aa")
+        sees("Lots · 1"); sees("S. Murugan · Plot 1"); gone("Growers ·")
+        type("Search everything", " <script>")
+        sees("Nothing found.")
     }
 
     @Test fun empty_app_opens_every_home_screen() {

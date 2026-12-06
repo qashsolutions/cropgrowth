@@ -5,6 +5,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import app.cropgrowth.core.data.Find
+import app.cropgrowth.core.ui.SearchBox
 import androidx.compose.runtime.setValue
 import app.cropgrowth.core.data.Kind
 import app.cropgrowth.core.data.LotInfo
@@ -41,9 +44,20 @@ fun VisitsScreen(store: Store, onOpenLot: (String) -> Unit, bottomBar: @Composab
         store.list(Kind.LOT).filter { it["status"].ifBlank { "active" } in setOf("active", "harvested") }
             .map { it to LotInfo.nextDue(store, it) }.sortedBy { it.second }
     }
-    val late = rows.filter { Rules.overdue(today, it.second) }
-    val week = rows.filter { !Rules.overdue(today, it.second) && !it.second.isAfter(today.plusDays(7)) }
-    val later = rows.filter { it.second.isAfter(today.plusDays(7)) }
+    // An officer covers several districts, organisers and crops. Search and three filters cut the list down.
+    var query by rememberSaveable { mutableStateOf("") }
+    var filtering by rememberSaveable { mutableStateOf(false) }
+    var district by rememberSaveable { mutableStateOf("") }
+    var organiser by rememberSaveable { mutableStateOf("") }
+    var crop by rememberSaveable { mutableStateOf("") }
+    val shown = rows.filter { (lot, _) ->
+        val g = LotInfo.grower(store, lot)
+        (district.isEmpty() || g?.get("G03") == district) && (organiser.isEmpty() || g?.get("G17") == organiser) &&
+            (crop.isEmpty() || LotInfo.crop(store, lot) == crop) && Find.matches(query, *Find.lotText(store, lot))
+    }
+    val late = shown.filter { Rules.overdue(today, it.second) }
+    val week = shown.filter { !Rules.overdue(today, it.second) && !it.second.isAfter(today.plusDays(7)) }
+    val later = shown.filter { it.second.isAfter(today.plusDays(7)) }
 
     @Composable
     fun row(lot: Record, due: LocalDate) {
@@ -57,6 +71,19 @@ fun VisitsScreen(store: Store, onOpenLot: (String) -> Unit, bottomBar: @Composab
     }
     Page("Visits", bottomBar = bottomBar) {
         if (rows.isEmpty()) Hint("No lots yet. Add a grower, a plot, then a lot.")
+        else {
+            SearchBox("Search visits", query) { query = it }
+            val on = listOf(district, organiser, crop).count { it.isNotEmpty() }
+            ActionButton(if (on == 0) "Filter" else "Filter · $on on", AppIcons.Filter, { filtering = !filtering }, primary = false)
+            if (filtering) Card {
+                val growers = rows.mapNotNull { LotInfo.grower(store, it.first) }
+                val all = listOf("" to "All")
+                ChoiceField("District", all + growers.map { it["G03"] }.filter { it.isNotBlank() }.distinct().sorted().map { it to it }, district, null, { district = it })
+                ChoiceField("Organiser", all + growers.mapNotNull { store.get(it["G17"]) }.distinctBy { it.id }.sortedBy { it["O01"] }.map { it.id to "${it["O01"]} · ${it["O02"]}" }, organiser, null, { organiser = it })
+                ChoiceField("Crop", all + rows.map { LotInfo.crop(store, it.first) }.distinct().map { it to Templates.label(it) }.sortedBy { it.second }, crop, null, { crop = it })
+            }
+            if (shown.isEmpty()) Hint("No lots match.")
+        }
         if (late.isNotEmpty()) { SectionTitle(AppIcons.Alert, "Late · ${late.size}"); late.forEach { row(it.first, it.second) } }
         if (week.isNotEmpty()) { SectionTitle(AppIcons.Calendar, "This week · ${week.size}"); week.forEach { row(it.first, it.second) } }
         if (later.isNotEmpty()) { SectionTitle(AppIcons.Clock, "Later · ${later.size}"); later.forEach { row(it.first, it.second) } }

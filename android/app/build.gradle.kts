@@ -33,6 +33,7 @@ dependencies {
     implementation(project(":feature:visits"))
     implementation(project(":feature:harvest"))
     implementation(project(":feature:lab"))
+    implementation(project(":feature:search"))
     implementation(libs.navigation.compose)
     implementation(libs.biometric)
     implementation(libs.core.ktx)

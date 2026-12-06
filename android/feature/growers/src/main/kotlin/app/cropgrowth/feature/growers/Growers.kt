@@ -3,7 +3,12 @@ package app.cropgrowth.feature.growers
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import app.cropgrowth.core.data.Find
+import app.cropgrowth.core.ui.SearchBox
 import app.cropgrowth.core.data.Kind
 import app.cropgrowth.core.data.LotInfo
 import app.cropgrowth.core.data.Store
@@ -26,14 +31,19 @@ import app.cropgrowth.templates.Templates
 import java.time.Instant
 
 @Composable
-fun GrowersScreen(store: Store, onOpen: (String) -> Unit, onAdd: () -> Unit, onAddOrganiser: () -> Unit, bottomBar: @Composable () -> Unit) {
+fun GrowersScreen(store: Store, onOpen: (String) -> Unit, onAdd: () -> Unit, onAddOrganiser: () -> Unit, bottomBar: @Composable () -> Unit, onOpenOrganiser: (String) -> Unit = {}) {
     val tick by store.changes.collectAsState()
-    val growers = remember(tick) { store.list(Kind.GROWER).sortedBy { it["G01"].lowercase() } }
-    val organisers = remember(tick) { store.list(Kind.ORGANISER).sortedBy { it["O01"] } }
+    var query by rememberSaveable { mutableStateOf("") }
+    val allGrowers = remember(tick) { store.list(Kind.GROWER).sortedBy { it["G01"].lowercase() } }
+    val allOrganisers = remember(tick) { store.list(Kind.ORGANISER).sortedBy { it["O01"] } }
+    val growers = allGrowers.filter { Find.matches(query, *Find.growerText(store, it)) }
+    val organisers = allOrganisers.filter { Find.matches(query, *Find.organiserText(it)) }
     Page("Growers", bottomBar = bottomBar) {
         ActionButton("Add grower", AppIcons.Plus, onAdd)
         ActionButton("Add organiser", AppIcons.User, onAddOrganiser, primary = false)
-        if (growers.isEmpty()) Hint("No growers yet. Add your first one.")
+        if (allGrowers.isEmpty()) Hint("No growers yet. Add your first one.")
+        if (allGrowers.isNotEmpty() || allOrganisers.isNotEmpty()) SearchBox("Search growers", query) { query = it }
+        if (query.isNotBlank() && growers.isEmpty() && organisers.isEmpty()) Hint("Nothing found.")
         for (g in growers) {
             val plots = store.list(Kind.PLOT, g.id).size
             RowCard(g["G01"], AppIcons.Pin to "${g["G02"]}, ${g["G03"]}, ${g["G04"]}", AppIcons.Leaf to if (plots == 1) "1 plot" else "$plots plots",
@@ -42,11 +52,32 @@ fun GrowersScreen(store: Store, onOpen: (String) -> Unit, onAdd: () -> Unit, onA
         if (organisers.isNotEmpty()) {
             SectionTitle(AppIcons.User, "Organisers")
             for (o in organisers) RowCard("${o["O01"]} · ${o["O02"]}", AppIcons.Pin to "${o["O06"]}, ${o["O10"]}, ${o["O11"]}",
-                AppIcons.Leaf to store.list(Kind.GROWER).count { it["G17"] == o.id }.let { if (it == 1) "1 grower" else "$it growers" }, status = if (o.synced) null else "Not synced")
+                AppIcons.Leaf to store.list(Kind.GROWER).count { it["G17"] == o.id }.let { if (it == 1) "1 grower" else "$it growers" }, status = if (o.synced) null else "Not synced",
+                onClick = { onOpenOrganiser(o.id) })
         }
     }
 }
 
+/** One organiser: their growers, and every lot those growers have. */
+@Composable
+fun OrganiserDetailScreen(store: Store, organiserId: String, onBack: () -> Unit, onOpenGrower: (String) -> Unit, onOpenLot: (String) -> Unit) {
+    val tick by store.changes.collectAsState()
+    val o = remember(tick) { store.get(organiserId) } ?: return
+    val growers = remember(tick) { store.list(Kind.GROWER).filter { it["G17"] == organiserId }.sortedBy { it["G01"].lowercase() } }
+    val lots = remember(tick) { growers.flatMap { g -> store.list(Kind.PLOT, g.id).flatMap { p -> store.list(Kind.LOT, p.id) } } }
+    Page("${o["O01"]} · ${o["O02"]}", onBack = onBack, backLabel = "Growers") {
+        IconLine(AppIcons.Pin, "${o["O06"]}, ${o["O10"]}, ${o["O11"]}")
+        if (o["O13"].isNotBlank()) IconLine(AppIcons.User, o["O13"])
+        SectionTitle(AppIcons.User, if (growers.size == 1) "1 grower" else "${growers.size} growers")
+        if (growers.isEmpty()) Hint("No growers yet for this organiser.")
+        for (g in growers) RowCard(g["G01"], AppIcons.Pin to "${g["G02"]}, ${g["G03"]}, ${g["G04"]}",
+            AppIcons.Leaf to store.list(Kind.PLOT, g.id).size.let { if (it == 1) "1 plot" else "$it plots" }, onClick = { onOpenGrower(g.id) })
+        SectionTitle(AppIcons.Leaf, if (lots.size == 1) "1 lot" else "${lots.size} lots")
+        if (lots.isEmpty()) Hint("No lots yet.")
+        for (lot in lots) RowCard(LotInfo.title(store, lot), AppIcons.Leaf to "${Templates.label(LotInfo.crop(store, lot))} · ${lot["C11"]}",
+            AppIcons.Calendar to "${lot["C01"]} ${lot["C02"]}", onClick = { onOpenLot(lot.id) })
+    }
+}
 /** The organiser is the local contact for a group of growers. The officer keys in their details; they have no login. */
 @Composable
 fun AddOrganiserScreen(store: Store, onBack: () -> Unit, onDone: () -> Unit) {

@@ -75,6 +75,15 @@ fun TextInput(label: String, value: String, error: String?, onChange: (String) -
     )
 }
 
+/** The search box at the top of a list. What to match is the screen's business; this only takes the words. */
+@Composable
+fun SearchBox(label: String, value: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value, onValueChange = { onChange(it.take(60)) }, label = { Text(label) }, singleLine = true,
+        leadingIcon = { Icon(AppIcons.Search, null, Modifier.size(20.dp)) }, modifier = Modifier.fillMaxWidth(),
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChoiceField(label: String, options: List<Pair<String, String>>, value: String, error: String?, onChange: (String) -> Unit, emptyText: String? = null) {

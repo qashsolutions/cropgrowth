@@ -22,7 +22,7 @@ Read these before any change. They come from the product spec.
    `company_id` by design: `plans` and `faqs`. They still have row-level security.
 4. Additive changes only: add columns and API fields, never rename or drop. To change what a
    function returns, add a new function and make the old name read it (see `lot_outlook`).
-5. Feature modules (growers, lots, visits, harvest, lab) depend on core and
+5. Feature modules (growers, lots, visits, harvest, lab, search) depend on core and
    templates only, never on each other. The build must fail otherwise.
 6. Phone-side rules are Kotlin. Server-side are SQL or Python. Both are
    tested against the same worked examples in `spec/rules.md`. The website never works a rule
@@ -48,6 +48,7 @@ Log every override with who and when. Units and required flags are admin-only.
 - Requiring face or fingerprint differs by phone model.
 - The Android app is tested on a simulated Android only, never on a real phone or emulator.
 - Phone sign-in needs the 6-digit code in the Supabase email template.
+- The click-through demo is a hand-made copy of the app's screens. Change it whenever a screen changes.
 - Reminder emails are queued but not sent: no sender is set up (needs the domain and an email service).
 - The plan-ended screens (website and phone) have been tested by rule, never seen by a real lapsed company.
 - Storage quotas (5, 25, 120 GB) rest on an estimate of 1 GB per officer per season.

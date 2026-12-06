@@ -42,6 +42,8 @@ import app.cropgrowth.feature.growers.AddOrganiserScreen
 import app.cropgrowth.feature.growers.AddPlotScreen
 import app.cropgrowth.feature.growers.GrowerDetailScreen
 import app.cropgrowth.feature.growers.GrowersScreen
+import app.cropgrowth.feature.growers.OrganiserDetailScreen
+import app.cropgrowth.feature.search.SearchScreen
 import app.cropgrowth.feature.harvest.PickingScreen
 import app.cropgrowth.feature.harvest.ReceiptScreen
 import app.cropgrowth.feature.lab.LabScreen
@@ -140,7 +142,7 @@ fun SyncScreen(graph: AppGraph, bottomBar: @Composable () -> Unit) {
     }
 }
 
-private val TABS = listOf(Triple("visits", "Visits", AppIcons.Calendar), Triple("growers", "Growers", AppIcons.User), Triple("sync", "Sync", AppIcons.Sync))
+private val TABS = listOf(Triple("visits", "Visits", AppIcons.Calendar), Triple("growers", "Growers", AppIcons.User), Triple("search", "Search", AppIcons.Search), Triple("sync", "Sync", AppIcons.Sync))
 
 @Composable
 private fun Tabs(nav: NavHostController) {
@@ -190,7 +192,11 @@ fun AppNav(graph: AppGraph) {
     AutoSync(graph)
     NavHost(nav, startDestination = "visits") {
         composable("visits") { VisitsScreen(store, { nav.navigate("lot/$it") }, bar) }
-        composable("growers") { GrowersScreen(store, { nav.navigate("grower/$it") }, { nav.navigate("grower-add") }, { nav.navigate("organiser-add") }, bar) }
+        composable("growers") { GrowersScreen(store, { nav.navigate("grower/$it") }, { nav.navigate("grower-add") }, { nav.navigate("organiser-add") }, bar, { nav.navigate("organiser/$it") }) }
+        composable("search") { SearchScreen(store, { nav.navigate("grower/$it") }, { nav.navigate("organiser/$it") }, { nav.navigate("lot/$it") }, bar) }
+        composable("organiser/{id}") { e ->
+            OrganiserDetailScreen(store, e.arguments?.getString("id").orEmpty(), { nav.popBackStack() }, { nav.navigate("grower/$it") }, { nav.navigate("lot/$it") })
+        }
         composable("organiser-add") { AddOrganiserScreen(store, { nav.popBackStack() }) { nav.popBackStack() } }
         composable("sync") { SyncScreen(graph, bar) }
         composable("grower-add") { AddGrowerScreen(store, { nav.popBackStack() }) { id -> nav.popBackStack(); nav.navigate("grower/$id") } }
