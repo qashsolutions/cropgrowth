@@ -102,6 +102,18 @@ Worked example: 500 g in stock, lots issued 120 g and 80 g, balance 300 g. No st
 
 Worked example: tomato on day 52. Harvest starts on day 85 and ends on day 120. Days to harvest 33. Progress 43%.
 
+### R18. Quality score for a picking
+Each company keeps its own list of quality checks: up to five built-in ones and two of its own. Each has a
+weight from 0 to 100 and an order. At a picking the officer rates each active check Good, Fair or Poor.
+
+Score = sum of (weight x points) over the rated checks, divided by the sum of their weights, to one decimal.
+Good is 100 points, Fair 50, Poor 0. Weights need not add up to 100. No rated check, or no weight: no score.
+The score is fixed when the picking is saved; changing weights later does not change old scores.
+
+Worked example: weights 30, 30, 20, 10, 10 with Good, Fair, Good, Poor, Good.
+(30x100 + 30x50 + 20x100 + 10x0 + 10x100) / 100 = 75.0.
+Only the first two rated, both Good: 100.0.
+
 ### R16. Can a company use the product today?
 Each company is on one plan. Its quotas (admins, officers, photo storage, visits per officer per day,
 photos per visit, image size) are the plan's row in the `plans` table, and nowhere else.

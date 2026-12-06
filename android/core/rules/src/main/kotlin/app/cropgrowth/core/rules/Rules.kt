@@ -126,6 +126,21 @@ object Rules {
     fun reminderDue(state: String, endedOn: LocalDate, today: LocalDate) =
         state == "grace" && java.time.temporal.ChronoUnit.DAYS.between(endedOn, today) % 2 == 1L
 
+    /**
+     * R18. Weighted quality score for a picking, 0 to 100, one decimal. Good 100, Fair 50, Poor 0.
+     * Only rated checks count. Null when nothing is rated or the rated weights add up to zero.
+     */
+    fun qualityScore(weights: Map<String, Int>, ratings: Map<String, String>): Double? {
+        var total = 0; var points = 0
+        for ((id, rating) in ratings) {
+            val w = weights[id] ?: continue
+            val p = when (rating) { "Good" -> 100; "Fair" -> 50; "Poor" -> 0; else -> continue }
+            if (w < 0) continue
+            total += w; points += w * p
+        }
+        return if (total <= 0) null else Math.round(points * 10.0 / total) / 10.0
+    }
+
     /** R10. The author may edit a visit until it has synced. */
     fun canEditVisit(isAuthor: Boolean, synced: Boolean) = isAuthor && !synced
 

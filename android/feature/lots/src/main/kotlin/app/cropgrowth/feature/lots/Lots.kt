@@ -121,7 +121,8 @@ fun LotDetailScreen(
         )
         if (pickings.isNotEmpty()) {
             SectionTitle(AppIcons.Scale, "Pickings")
-            for (p in pickings.sortedBy { it["H02"].toIntOrNull() ?: 0 }) RowCard("Picking ${p["H02"]}", AppIcons.Calendar to showDate(p["H01"]), AppIcons.Scale to "${p["H03"]} kg fruit", status = if (p.synced) "Synced" else "Waiting")
+            for (p in pickings.sortedBy { it["H02"].toIntOrNull() ?: 0 }) RowCard("Picking ${p["H02"]}", AppIcons.Calendar to showDate(p["H01"]), AppIcons.Scale to "${p["H03"]} kg fruit" + (p["H08"].toDoubleOrNull()?.let { " · Quality ${if (it == Math.floor(it)) it.toInt().toString() else it.toString()}" } ?: ""),
+                status = if (p.synced) "Synced" else "Waiting")
         }
         for (r in receipts) {
             SectionTitle(AppIcons.Note, "Seed received")

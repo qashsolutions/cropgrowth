@@ -28,6 +28,8 @@ const PATHS: Record<string, string> = {
   cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   up: '<path d="M12 20V8M7 13l5-5 5 5M5 4h14"/>',
   right: '<path d="M9 5l7 7-7 7"/>',
+  raise: '<path d="M5 15l7-7 7 7"/>',
+  grip: '<path d="M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01"/>',
   open: '<path d="M5 9l7 7 7-7"/>',
   target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
   trend: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>',

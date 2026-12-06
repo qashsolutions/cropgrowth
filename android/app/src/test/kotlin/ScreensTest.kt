@@ -380,6 +380,30 @@ class ScreensTest {
         assertEquals("1", store.list(Kind.PICKING).single()["H02"]); assertEquals("harvested", store.get("l1")!!["status"])
     }
 
+    @Test fun picking_asks_the_companys_quality_checks_and_scores_them() {
+        seed()
+        store.put(Kind.CHECK, "c1", null, mapOf("label" to "Fruit maturity", "hint" to "Fruit is fully ripe.", "sort" to "2", "weight" to "30", "active" to "true"), synced = true)
+        store.put(Kind.CHECK, "c2", null, mapOf("label" to "Bag labels", "hint" to "", "sort" to "1", "weight" to "10", "active" to "true"), synced = true)
+        store.put(Kind.CHECK, "c3", null, mapOf("label" to "Switched off", "hint" to "", "sort" to "3", "weight" to "50", "active" to "false"), synced = true)
+        show { PickingScreen(store, "l1", {}) { done++ } }
+        sees("Quality checks"); sees("Fruit maturity"); sees("Fruit is fully ripe."); sees("Bag labels"); gone("Switched off"); gone("Fruit quality")
+        type("Fruit weight kg", "30"); tap("Yes"); tap("Save picking")
+        assertEquals("A picking with unrated checks is not saved", 0, done); sees("Needed")
+        tap("Poor", 0); tap("Good", 1)                      // Bag labels (first in the admin's order) Poor, Fruit maturity Good
+        sees("Quality score 75 of 100")
+        tap("Save picking")
+        val saved = store.list(Kind.PICKING).single()
+        assertEquals(1, done); assertEquals("Good", saved["QC:c1"]); assertEquals("Poor", saved["QC:c2"]); assertEquals("75.0", saved["H08"])
+    }
+
+    @Test fun lot_detail_shows_a_pickings_quality_score() {
+        seed()
+        store.put(Kind.PICKING, "k1", "l1", mapOf("H01" to "2026-12-06", "H02" to "1", "H03" to "85", "H04" to "true", "H08" to "75.0"))
+        store.put(Kind.PICKING, "k2", "l1", mapOf("H01" to "2026-12-07", "H02" to "2", "H03" to "40", "H04" to "true"))
+        show { LotDetailScreen(store, "l1", "officer", {}, {}, {}, {}, {}) }
+        sees("85 kg fruit · Quality 75"); sees("40 kg fruit")
+    }
+
     @Test fun picking_date_starts_as_today_and_a_remark_is_kept() {
         seed()
         show { PickingScreen(store, "l1", {}) { done++ } }

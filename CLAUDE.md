@@ -6,7 +6,8 @@ Read these before any change. They come from the product spec.
 - Version 1 only: organisers, growers, plots, lots, weekly visits, pickings, seed receipt,
   lab result, admin web, rule builder, licence guardrails, production targets, parent seed
   balance, crop calendar, area from walked corners, projection, insights charts, spreadsheet import,
-  plans with quotas, trial, subscription dates, grace period and reminder queue.
+  plans with quotas, trial, subscription dates, grace period and reminder queue,
+  company quality checks with rank, weight and a weighted picking score (rule R18).
 - Crops: 11 vegetable crops. Tomato, chilli and okra come first; the other eight have draft stage days.
 - Plans: prices and quotas live only in the `plans` table. Never type a seat, storage or price number
   into a page. Access follows rule R16; the product owner records paid-until dates by hand.
@@ -48,6 +49,8 @@ Log every override with who and when. Units and required flags are admin-only.
 - Requiring face or fingerprint differs by phone model.
 - The Android app is tested on a simulated Android only, never on a real phone or emulator.
 - Phone sign-in needs the 6-digit code in the Supabase email template.
+- The database test for quality checks (`tests/sql/quality_checks_test.sql`) has not been run yet.
+- The Quality page's drag and drop has not been tried in a browser.
 - The click-through demo is a hand-made copy of the app's screens. Change it whenever a screen changes.
 - Reminder emails are queued but not sent: no sender is set up (needs the domain and an email service).
 - The plan-ended screens (website and phone) have been tested by rule, never seen by a real lapsed company.

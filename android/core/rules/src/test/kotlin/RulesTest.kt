@@ -139,6 +139,16 @@ class RulesTest {
         assertEquals(listOf(false, true, false, true, true, false), listOf("2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04", "2027-01-14", "2027-01-16").map(::due))
     }
 
+    @Test fun r18_quality_score() {
+        val weights = mapOf("maturity" to 30, "purity" to 30, "disease" to 20, "ripening" to 10, "soundness" to 10)
+        assertEquals(75.0, Rules.qualityScore(weights, mapOf("maturity" to "Good", "purity" to "Fair", "disease" to "Good", "ripening" to "Poor", "soundness" to "Good")))
+        assertEquals(100.0, Rules.qualityScore(weights, mapOf("maturity" to "Good", "purity" to "Good")))          // only rated checks count
+        assertNull(Rules.qualityScore(weights, emptyMap())); assertNull(Rules.qualityScore(mapOf("a" to 0), mapOf("a" to "Good")))
+        assertEquals(0.0, Rules.qualityScore(weights, mapOf("maturity" to "Poor")))
+        assertEquals(50.0, Rules.qualityScore(weights, mapOf("maturity" to "Fair", "unknown" to "Good", "purity" to "Excellent")))   // junk is ignored
+        assertEquals(66.7, Rules.qualityScore(mapOf("a" to 1, "b" to 1, "c" to 1), mapOf("a" to "Good", "b" to "Good", "c" to "Poor")))
+    }
+
     @Test fun r15_seed_balance() {
         assertEquals(300.0, Rules.seedBalance(500.0, listOf(120.0, 80.0)))
         assertNull(Rules.seedBalance(null, listOf(120.0)))
@@ -151,7 +161,7 @@ class RulesTest {
     }
 
     @Test fun spec_files_load() {
-        assertEquals(140, Fields.all.size)
+        assertEquals(142, Fields.all.size)
         assertEquals(11, Templates.crops.size)
         assertEquals(listOf("tomato", "chilli", "okra"), Templates.crops.keys.take(3))
         assertEquals(Templates.crops.keys, Templates.CROP_LABEL.keys)
