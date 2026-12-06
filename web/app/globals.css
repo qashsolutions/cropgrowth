@@ -179,3 +179,7 @@ tr:last-child td { border-bottom: 0; }
 .quality .sharecell { display: inline-flex; align-items: center; gap: 10px; min-width: 170px; }
 .quality .sharecell i { flex: 1; height: 8px; min-width: 90px; border-radius: 4px; background: #E6EAE3; overflow: hidden; }
 .quality .sharecell b { display: block; height: 100%; border-radius: 4px; background: #1F6B3A; }
+
+.mk-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.mk-table th { text-align: left; font-weight: 600; font-size: 13px; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.mk-table td { padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }

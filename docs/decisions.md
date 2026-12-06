@@ -209,3 +209,9 @@
   3 officers ₹1,08,000 · 5 ₹1,44,000 · 7 ₹1,79,000 · 10 ₹2,28,000 · 15 ₹3,06,000 · Enterprise above 15.
   The discount steps are our proposal. Seasonal, Team, Starter and Growth are hidden, kept for anyone already on them.
 - `tests/sql/device_and_storage_test.sql` was run: 8 of 8 as expected. subscription_test now expects 6 public plans.
+
+## 2026-12-06: Pricing page shows the price per officer
+- `plans.admin_price_inr` (migration 0040) holds the admin's share (₹36,000 a year on every new plan), so the page can show
+  the price per officer, the percent less than the smallest plan, and what each added officer costs, with no price typed into the page.
+- Each card shows "₹X per officer a year, N% less". A table under the cards compares all plans.
+- The page no longer mentions paying for a season. The Founders card is unchanged, pending a decision.

@@ -5,7 +5,7 @@ import { supabase } from './supabase';
 export type Plan = {
   key: string; label: string; public: boolean; needs_subscription: boolean; custom: boolean; price_inr: number | null; period: string; note: string | null;
   admin_seats: number; officer_seats: number; storage_gb: number; visits_per_day: number; photos_per_visit: number; max_photo_mb: number;
-  trial_days: number; grace_days: number;
+  trial_days: number; grace_days: number; admin_price_inr: number | null;
 };
 
 // What my_access() returns for the signed-in person's company (rule R16).
@@ -26,6 +26,20 @@ export const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 export const showDate = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 export const gb = (bytes: number) => (bytes / 1073741824).toFixed(bytes < 107374182 ? 2 : 1);
 const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+// The price split shown on the pricing page. Only adds and divides the numbers in the plans table.
+export type PlanPrice = { plan: Plan; officerEach: number; offPct: number; addedEach: number | null };
+export function priceLadder(plans: Plan[]): PlanPrice[] {
+  const priced = plans.filter((p) => p.price_inr !== null && p.admin_price_inr !== null && p.officer_seats > 0 && p.period === 'year');
+  const base = priced.length ? (priced[0].price_inr! - priced[0].admin_price_inr!) / priced[0].officer_seats : 0;
+  return priced.map((p, i) => {
+    const officerEach = (p.price_inr! - p.admin_price_inr!) / p.officer_seats, prev = priced[i - 1];
+    return { plan: p, officerEach, offPct: base ? Math.round((1 - officerEach / base) * 100) : 0,
+      addedEach: prev ? (p.price_inr! - prev.price_inr!) / (p.officer_seats - prev.officer_seats) : null };
+  });
+}
+const round100 = (n: number) => Math.round(n / 100) * 100;
+export const rupeesRounded = (n: number) => rupees(round100(n));
 
 // The quota lines shown wherever a plan is described.
 export function planPoints(p: Plan): string[] {

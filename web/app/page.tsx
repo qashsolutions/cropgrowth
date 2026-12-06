@@ -164,14 +164,14 @@ export default function Home() {
         <section className="mk-sec alt" id="pricing" aria-labelledby="price-h">
           <div className="mk-wrap">
             <h2 className="big" id="price-h">Simple pricing.</h2>
-            <p className="mk-lead" style={{ marginBottom: 28 }}>Pay by team size. Every plan has every feature. Every plan starts with a 30-day trial.</p>
+            <p className="mk-lead" style={{ marginBottom: 28 }}>Pay by team size. Bigger teams pay less per officer. Every plan has every feature and a 30-day trial.</p>
             <Plans />
             <div className="mk-card" style={{ marginTop: 16 }}>
               <h3>Founders plan</h3>
               <div><span className="mk-price">50% off the Growth plan, first 10 customers</span></div>
               <p>The first 10 companies get 50% off the Growth plan. It needs a 4-year plan. New features during your term are included.</p>
             </div>
-            <p className="hint" style={{ marginTop: 12 }}>After the trial, you pay up front, for a season or a year. Prices are in Indian rupees. Taxes are extra.</p>
+            <p className="hint" style={{ marginTop: 12 }}>After the trial, you pay up front for a year. Prices are in Indian rupees. Taxes are extra.</p>
             <p className="hint">If a plan ends, you keep access for 10 business days.</p>
           </div>
         </section>
