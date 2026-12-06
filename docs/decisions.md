@@ -116,6 +116,6 @@
 - A Fair or Poor rating needs a remark for that check (3 letters or more, 300 at most). The phone asks; the server refuses a picking without it.
   A Good rating needs none. Field H09, stored as `pickings.check_notes`. Rule R18.
 - The Quality page lists the latest rated pickings with each rating and remark (`picking_quality()`).
-- Farming terms get plain-words help: `spec/help.csv`, one line per field ID, shown as "What is this?" under the field. 64 fields have one.
-  A test fails if a help line names a missing field, is over 90 letters, or has a sentence over 12 words.
+- Farming terms get plain-words help: `spec/help.csv`, one line per field ID, shown as "What is this?" under the field. 62 fields have one.
+  A test fails if a help line names a missing field, is over 90 letters, or has a sentence over 8 words.
 - `tests/sql/quality_checks_test.sql` was run: 31 of 31 as expected.

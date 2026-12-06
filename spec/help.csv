@@ -12,7 +12,7 @@ C06|The seed batch for the father plants. Father plants give the pollen.
 C07|Grams of mother-plant seed given to the grower.
 C08|Grams of father-plant seed given to the grower.
 C09|The area the grower agreed to plant.
-C10|Kilograms of clean seed you expect from this lot.
+C10|Clean seed you expect here, in kilograms.
 C12|The day the grower got the parent seed.
 V05|How the whole crop looks today.
 V07|Any insect damage or sick plants today.
@@ -24,40 +24,40 @@ N06|How many young plants are in the nursery.
 N07|How the young plants look.
 N08|Mother plants that looked different were pulled out.
 S03|Rows of mother plants for each father row. Like 4:1.
-S04|Out of 100 seeds sown, how many came up.
-VG01|No field of the same crop is too close. Stray pollen spoils the seed.
-VG02|Metres to the closest field of the same crop.
-VG03|A photo that shows the gap to other fields.
-VG04|Off-types are plants that look different from the rest.
+S04|Out of 100 seeds sown, how many grew.
+VG01|No same-crop field is too close. Stray pollen spoils the seed.
+VG02|Metres to the closest same-crop field.
+VG03|A photo showing the gap to other fields.
+VG04|Off-types are plants that look different.
 VG05|The different-looking plants were pulled out.
 VG06|How many plants are growing in the plot.
 VG07|Fertiliser or sprays used since the last visit.
 VG08|Mother plants that make pollen were pulled out.
 VG09|Father plants that looked different were pulled out.
 VG10|Mother plants that looked different were pulled out.
-X01|Crossing is putting father pollen on mother flowers by hand.
+X01|Crossing is done by hand. Father pollen goes on mother flowers.
 X03|Each crossed flower gets a tag or thread.
 X04|How many plants you counted. Usually 10.
-X05|Crossed flowers with a tag, on the plants you counted.
-X06|Tagged flowers that became fruit, on the plants you counted.
+X05|Crossed flowers with a tag. Count on your sample plants.
+X06|Tagged flowers that became fruit. Count on your sample plants.
 X08|How many workers were crossing today.
 X09|Is there enough father pollen for crossing.
 X10|Fruit with no tag was not crossed. It is taken off.
 X12|Mother plants that looked different were pulled out.
 PH01|Roguing is pulling out wrong plants. This is the last round.
-PH02|Your best guess of clean seed from this lot.
-PH03|The day you expect the first fruit to be picked.
+PH02|Your best guess of clean seed here.
+PH03|The day you expect the first picking.
 PH04|The different-looking plants were pulled out.
 PH05|The day the fruit is ripe for seed.
-PD01|The crop left in the plot is plowed in.
+PD01|The leftover crop is plowed into the soil.
 H03|The weight of all fruit picked today.
 H04|A tag marks a flower crossed by hand. Only tagged fruit holds hybrid seed.
 H06|Anything the office should know about this picking.
 R01|The weight of clean, dry seed handed over.
 R02|How wet the seed is. Drier seed stores better.
-R04|How the seed was taken out of the fruit.
-R05|Hours the pulp sat before the seed was washed.
+R04|How seed was taken out of the fruit.
+R05|Hours the pulp sat before washing the seed.
 R06|Where the seed was handed over.
 L01|Out of 100 seeds, how many sprout.
-L02|Out of 100 plants, how many are the true hybrid.
+L02|How many plants in 100 are true hybrid.
 L03|Pass or fail against your company's standard.

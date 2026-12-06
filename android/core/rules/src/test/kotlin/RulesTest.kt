@@ -145,7 +145,7 @@ class RulesTest {
             assertTrue(Fields.byId(id) != null, "Help for $id has no field")
             val help = Fields.help(id)!!
             assertTrue(help.length <= 90, "Help for $id is too long: $help")
-            for (sentence in help.split(". ")) assertTrue(sentence.trim().split(" ").size <= 12, "Help for $id has a long sentence: $sentence")
+            for (sentence in help.split(". ")) assertTrue(sentence.trim().split(" ").size <= 8, "Help for $id has a long sentence: $sentence")
         }
         assertEquals("A tag marks a flower crossed by hand. Only tagged fruit holds hybrid seed.", Fields.help("H04")); assertNull(Fields.help("G01"))
     }
