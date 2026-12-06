@@ -180,7 +180,7 @@ class RulesTest {
     }
 
     @Test fun spec_files_load() {
-        assertEquals(148, Fields.all.size)
+        assertEquals(152, Fields.all.size)
         assertEquals(11, Templates.crops.size)
         assertEquals(listOf("tomato", "chilli", "okra"), Templates.crops.keys.take(3))
         assertEquals(Templates.crops.keys, Templates.CROP_LABEL.keys)

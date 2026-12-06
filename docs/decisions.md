@@ -170,3 +170,21 @@
   `tests/sql/officer_scope_test.sql` was run: 5 of 5 as expected.
 - Still open: an officer can read the whole company row (plan and paid-until dates) and every organiser in the company.
   Neither is shown in the app. Tightening the company row needs the website to read plan details another way.
+
+## 2026-12-06: Officers read only what they recorded or were given
+- Migration 0036 closes every remaining gap, each with a restrictive read rule that applies to officers only:
+  the company row (plan, dates, seats), storage use, parent seed stock, other organisers, other territories,
+  production targets and the rule builder's rules. The phone now gets the company name and logo from `my_brand()`
+  and parent lot numbers from `my_parent_lots()`, never from the tables.
+- Organisers an officer sees: the ones they added, the ones over their own growers, and the ones in the territory the admin gave them.
+- `my_access()` no longer sends seat counts, storage use or the plan key to officers. This narrows an existing function,
+  a recorded exception to hard rule 4 for security. Admins get exactly what they got before.
+- `tests/sql/officer_scope_test.sql` was run: 18 of 18 as expected.
+
+## 2026-12-06: Notes from the office (rule R20)
+- New table `asks` (migration 0037), fields AK01 to AK04. The office sends a note on a lot to one officer.
+- On the phone the note stays on top of every screen until the officer taps "Got it". Closing it needs a written reply.
+- Notes with no reply 24 hours after sending show on the office Today page (`asks_overdue()`).
+- Not a push notification: it arrives at the next sync. A push would need Firebase Cloud Messaging (a Google account,
+  a key kept as a server secret, and a small server function). Not set up; waiting on the product owner.
+- `tests/sql/asks_test.sql` was run: 11 of 11 as expected. The real app and website screens are not built yet; the demo shows the flow.

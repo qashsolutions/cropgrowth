@@ -205,7 +205,8 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
             store.putPulled(Kind.HYBRID, o.text("id") ?: return@let, null, mapOf("crop" to o.text("crop").orEmpty(), "name" to o.text("name").orEmpty(), "method" to o.text("method").orEmpty(),
                 "code" to o.text("code").orEmpty(), "female_code" to o.text("female_code").orEmpty(), "male_code" to o.text("male_code").orEmpty()))
         }
-        for (row in api.select("parent_lots", "select=id,hybrid_id,kind,lot_number")) (row as? JsonObject)?.let { o ->
+        // Officers may not read the parent seed table (its stock is the admin's); they get the lot numbers only.
+        for (row in (api.rpc("my_parent_lots") as? JsonArray).orEmpty()) (row as? JsonObject)?.let { o ->
             store.putPulled(Kind.PARENT_LOT, o.text("id") ?: return@let, o.text("hybrid_id"), mapOf("kind" to o.text("kind").orEmpty(), "lot_number" to o.text("lot_number").orEmpty()))
         }
         for (row in api.select("crop_templates", "select=crop,stage_days,settings", order = "crop")) (row as? JsonObject)?.let { o ->
@@ -218,7 +219,8 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
 
     /** The company's name and logo, for the top of the sign-in and lock screens and the seed receipt. */
     private suspend fun pullCompany() {
-        for (row in api.select("companies", "select=id,name,logo_path")) (row as? JsonObject)?.let { o ->
+        // Officers may not read the company row (plan, dates, seats); they get the name and logo only.
+        for (row in (api.rpc("my_brand") as? JsonArray).orEmpty()) (row as? JsonObject)?.let { o ->
             val name = o.text("name").orEmpty(); val path = o.text("logo_path")?.takeIf { it.isNotBlank() }
             session.saveBrandName(name)
             // The picture is fetched only when the admin has put up a new one. A failed fetch never stops a sync.

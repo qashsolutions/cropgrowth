@@ -130,6 +130,10 @@ R08,receipt,Name of that person,text,2 to 80 letters,M,all
 R09,receipt,Signature,signature,signed on the screen,M,all
 R10,receipt,Receipt number,text,rule R19,Auto,all
 R11,receipt,Check code,text,rule R19,Auto,all
+AK01,ask,Note from the office,text,3 to 160 letters,M,all
+AK02,ask,Seen by the officer,date,rule R20,Auto,all
+AK03,ask,Answered by the officer,date,rule R20,Auto,all
+AK04,ask,Officer's reply,text,needed to answer,O,all
 L01,lab,Germination %,number,0-100,M,all
 L02,lab,Genetic purity %,number,0-100,M,all
 L03,lab,Result,enum,Pass|Fail,M,all

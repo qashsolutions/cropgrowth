@@ -25,6 +25,9 @@ Read these before any change. They come from the product spec.
    `company_id` by design: `plans` and `faqs`. They still have row-level security.
 4. Additive changes only: add columns and API fields, never rename or drop. To change what a
    function returns, add a new function and make the old name read it (see `lot_outlook`).
+   One exception: removing data an officer must not see is allowed, and recorded (see `my_access`, migration 0036).
+8. The admin is the parent. An officer reads only what they recorded, what sits under the growers they were given,
+   and what the admin set up for them. Every new table needs an officer rule; test it in `tests/sql/officer_scope_test.sql`.
 5. Feature modules (growers, lots, visits, harvest, lab, search) depend on core and
    templates only, never on each other. The build must fail otherwise.
 6. Phone-side rules are Kotlin. Server-side are SQL or Python. Both are
@@ -54,6 +57,8 @@ Log every override with who and when. Units and required flags are admin-only.
 - A first-time officer getting a code by email has never been tried end to end.
 - The "Is this you?" step on the phone and the invite check step on the Users page have not been seen on a screen.
 - Any email can be invited. There is no rule that it must be a company address.
+- Notes from the office (`asks`, rule R20) exist on the server and in the demo. The real phone and website do not show them yet.
+- There is no push notification. A note reaches the phone at its next sync. Push needs Firebase Cloud Messaging.
 - No email tells an officer they were invited. The admin tells them; the officer then asks for a code in the app.
 - The company logo upload (Settings) and its download to the phone have not been tried with a real picture.
 - The Android app is tested on a simulated Android only, never on a real phone or emulator.

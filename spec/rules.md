@@ -155,3 +155,13 @@ The QR text is `CROPGROWTH RECEIPT R-3F2A9-1BC4D CODE 3D4E5F60`, or with the lin
 
 A receipt can be edited on the phone until it has synced. After that it is fixed.
 The receipt names who handed the seed over and carries their signature.
+
+## R20. Notes from the office to an officer
+An owner, admin or manager pins a note to a lot for the officer who works it. Only that officer and the office see it.
+- The note stays on top of every phone screen until the officer taps "Got it". That records when it was seen.
+- To answer, the officer writes a reply of 2 letters or more. That records when it was done. The office cannot be answered empty.
+- The officer cannot change the note itself, only see it, answer it and reply.
+- A note with no answer 24 hours after it was sent shows on the office's Today page under "Needs you",
+  with how many hours it has waited and whether it was seen.
+
+Worked example: sent at 09:00 on 5 Dec, seen at 11:30, no answer. At 09:00 on 6 Dec it shows as overdue: 24 hours, seen.

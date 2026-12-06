@@ -88,6 +88,19 @@ class SyncTest {
         assertEquals(0, store.pendingCount()); assertEquals(null, session.access)
     }
 
+    @Test fun the_company_and_parent_seed_come_from_the_two_officer_safe_functions_not_the_tables() = runBlocking {
+        reply = { r -> when {
+            r.path!!.startsWith("/rest/v1/rpc/my_brand") -> MockResponse().setBody("""[{"id":"co","name":"Demo Seeds","logo_path":null}]""")
+            r.path!!.startsWith("/rest/v1/rpc/my_parent_lots") -> MockResponse().setBody("""[{"id":"pf1","hybrid_id":"h1","kind":"female","lot_number":"TH-F-2601"}]""")
+            else -> null } }
+        sync.sync()
+        assertEquals("Demo Seeds", store.list(Kind.COMPANY).single()["name"])
+        assertEquals("TH-F-2601", store.list(Kind.PARENT_LOT).single()["lot_number"])
+        val asked = synchronized(seen) { seen.map { it.first } }
+        assertTrue("The phone must not read the company table", asked.none { it.contains("/rest/v1/companies") })
+        assertTrue("The phone must not read the parent seed table", asked.none { it.contains("/rest/v1/parent_lots") })
+    }
+
     @Test fun quality_checks_come_down_and_a_pickings_ratings_go_up_as_one_object() = runBlocking {
         seedVisit()
         store.put(Kind.PICKING, "k1", "l1", mapOf("H01" to "2026-12-06", "H02" to "1", "H03" to "85", "H04" to "true", "H06" to "Rain last night", "QC:c1" to "Good", "QC:c2" to "Poor", "QN:c2" to "Two bags had no label", "QN:c1" to "", "H08" to "75.0"))
