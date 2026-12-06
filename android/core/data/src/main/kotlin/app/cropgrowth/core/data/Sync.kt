@@ -41,6 +41,8 @@ private val TABLES = mapOf(
 )
 /** A picking keeps each quality rating under this prefix plus the check's id. */
 const val QC = "QC:"
+/** ... and the remark for that rating under this one. */
+const val QN = "QN:"
 private val LOWER = setOf("quality", "result", "crop_condition")
 private val VISIT_COLUMNS = setOf("V01", "V03", "V04", "V05", "V06", "V12", "lat", "lng", "acc", "suggested", "on_site")
 
@@ -123,6 +125,10 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
                 // The quality ratings of a picking (H07) are kept as "QC:<check id>" values and sent as one object.
                 if (kind == Kind.PICKING) r.values.filterKeys { it.startsWith(QC) }.filterValues { it.isNotBlank() }.takeIf { it.isNotEmpty() }?.let { rated ->
                     put("checks", buildJsonObject { for ((k, v) in rated) put(k.removePrefix(QC), v) })
+                    // The remark for each rated check (H09), sent the same way.
+                    r.values.filterKeys { it.startsWith(QN) && (QC + it.removePrefix(QN)) in rated }.filterValues { it.isNotBlank() }.takeIf { it.isNotEmpty() }?.let { notes ->
+                        put("check_notes", buildJsonObject { for ((k, v) in notes) put(k.removePrefix(QN), v) })
+                    }
                 }
                 // The walked boundary (P07) is stored as "lat,lng;lat,lng" and sent as a list of pairs.
                 if (kind == Kind.PLOT) corners(r["boundary"]).takeIf { it.size >= 3 }?.let { points ->
@@ -210,9 +216,10 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
 
     /** The company's quality checks, in the admin's order. Checks no longer on the server are dropped from the phone's list. */
     private suspend fun pullChecks() {
-        for (row in api.select("quality_checks", "select=id,label,hint,sort,weight,active")) (row as? JsonObject)?.let { o ->
+        for (row in api.select("quality_checks", "select=id,label,hint,sort,weight,active,good_text,fair_text,poor_text,note_hint")) (row as? JsonObject)?.let { o ->
             store.putPulled(Kind.CHECK, o.text("id") ?: return@let, null, mapOf("label" to o.text("label").orEmpty(), "hint" to o.text("hint").orEmpty(),
-                "sort" to o.text("sort").orEmpty(), "weight" to o.text("weight").orEmpty(), "active" to o.text("active").orEmpty()))
+                "sort" to o.text("sort").orEmpty(), "weight" to o.text("weight").orEmpty(), "active" to o.text("active").orEmpty(),
+                "Good" to o.text("good_text").orEmpty(), "Fair" to o.text("fair_text").orEmpty(), "Poor" to o.text("poor_text").orEmpty(), "note_hint" to o.text("note_hint").orEmpty()))
         }
     }
 
@@ -226,6 +233,7 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
                 for ((field, column) in table.columns) o.text(column)?.let { values[field] = fromServer(column, it) }
                 if (kind == Kind.PICKING) {
                     (o["checks"] as? JsonObject)?.forEach { (k, v) -> (v as? JsonPrimitive)?.let { values[QC + k] = it.content } }
+                    (o["check_notes"] as? JsonObject)?.forEach { (k, v) -> (v as? JsonPrimitive)?.let { values[QN + k] = it.content } }
                     o.text("quality_score")?.let { values["H08"] = it }
                 }
                 if (kind == Kind.LOT) {

@@ -90,14 +90,15 @@ class SyncTest {
 
     @Test fun quality_checks_come_down_and_a_pickings_ratings_go_up_as_one_object() = runBlocking {
         seedVisit()
-        store.put(Kind.PICKING, "k1", "l1", mapOf("H01" to "2026-12-06", "H02" to "1", "H03" to "85", "H04" to "true", "H06" to "Rain last night", "QC:c1" to "Good", "QC:c2" to "Poor", "H08" to "75.0"))
+        store.put(Kind.PICKING, "k1", "l1", mapOf("H01" to "2026-12-06", "H02" to "1", "H03" to "85", "H04" to "true", "H06" to "Rain last night", "QC:c1" to "Good", "QC:c2" to "Poor", "QN:c2" to "Two bags had no label", "QN:c1" to "", "H08" to "75.0"))
         reply = { r -> if (r.method == "GET" && r.path!!.startsWith("/rest/v1/quality_checks")) MockResponse().setBody(
-            """[{"id":"c1","label":"Fruit maturity","hint":"Fruit is fully ripe.","sort":1,"weight":30,"active":true},{"id":"c2","label":"Bag labels","hint":null,"sort":2,"weight":10,"active":false}]""") else null }
+            """[{"id":"c1","label":"Fruit maturity","hint":"Fruit is fully ripe.","sort":1,"weight":30,"active":true,"good_text":"All fruit is fully ripe.","fair_text":"Some early.","poor_text":"Much unripe.","note_hint":"Say how much."},{"id":"c2","label":"Bag labels","hint":null,"sort":2,"weight":10,"active":false}]""") else null }
         sync.sync()
         val checks = store.list(Kind.CHECK).sortedBy { it["sort"] }
-        assertEquals(listOf("Fruit maturity", "Bag labels"), checks.map { it["label"] }); assertEquals("30", checks[0]["weight"]); assertEquals("false", checks[1]["active"])
+        assertEquals(listOf("Fruit maturity", "Bag labels"), checks.map { it["label"] }); assertEquals("30", checks[0]["weight"]); assertEquals("false", checks[1]["active"]); assertEquals("Some early.", checks[0]["Fair"]); assertEquals("", checks[1]["Good"])
         val sent = body("/rest/v1/pickings")
         assertEquals("Good", text(sent["checks"]!!.jsonObject, "c1")); assertEquals("Poor", text(sent["checks"]!!.jsonObject, "c2")); assertEquals("Rain last night", text(sent, "remarks"))
+        assertEquals("Two bags had no label", text(sent["check_notes"]!!.jsonObject, "c2")); assertTrue(sent["check_notes"]!!.jsonObject["c1"] == null)
         assertTrue("The score is the server's to work out", sent["quality_score"] == null)
     }
 

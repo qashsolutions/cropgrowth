@@ -17,7 +17,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import app.cropgrowth.templates.Fields
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,18 +55,38 @@ fun FormFields(
             val value = values[f.id].orEmpty()
             val error = problems[f.id]
             val set = { v: String -> if (!readOnly) onChange(f.id, v) }
-            when (f.type) {
-                "enum" -> ChoiceField(label, f.options.map { it to it }, value, error, set)
-                "ref" -> ChoiceField(label, choices[f.id].orEmpty(), value, error, set, emptyText = "None on the list yet.")
-                "bool" -> ChoiceField(label, listOf("true" to "Yes", "false" to "No"), value, error, set)
-                "date" -> DateField(label, value, error, set)
-                "photo" -> PhotoField(label, value, single = false, error = error, onChange = set)
-                "number" -> TextInput(label, value, error, set, KeyboardType.Decimal, readOnly)
-                "int" -> TextInput(label, value, error, set, KeyboardType.Number, readOnly)
-                "text", "ratio" -> TextInput(label, value, error, set, if (f.validation == "10 digits") KeyboardType.Phone else KeyboardType.Text, readOnly, hint = if (f.type == "ratio") "Like 4:1" else null)
-                else -> Unit   // location, polygon and datetime are captured by the screen itself
-            }
+            // The field, then its plain-words help if the name is a farming term (spec/help.csv).
+            Column { FormField(f, label, value, error, set, choices, readOnly); Fields.help(f.id)?.let { HelpLine(it) } }
         }
+    }
+}
+
+/** A small "What is this?" under a field. A tap opens one or two plain sentences; another tap closes them. */
+@Composable
+fun HelpLine(text: String) {
+    var open by rememberSaveable(text) { mutableStateOf(false) }
+    Column {
+        TextButton(onClick = { open = !open }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) {
+            Icon(AppIcons.Help, null, Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(if (open) "Hide help" else "What is this?", style = MaterialTheme.typography.bodySmall)
+        }
+        if (open) Hint(text)
+    }
+}
+
+@Composable
+private fun FormField(f: FieldDef, label: String, value: String, error: String?, set: (String) -> Unit, choices: Map<String, List<Pair<String, String>>>, readOnly: Boolean) {
+    when (f.type) {
+        "enum" -> ChoiceField(label, f.options.map { it to it }, value, error, set)
+        "ref" -> ChoiceField(label, choices[f.id].orEmpty(), value, error, set, emptyText = "None on the list yet.")
+        "bool" -> ChoiceField(label, listOf("true" to "Yes", "false" to "No"), value, error, set)
+        "date" -> DateField(label, value, error, set)
+        "photo" -> PhotoField(label, value, single = false, error = error, onChange = set)
+        "number" -> TextInput(label, value, error, set, KeyboardType.Decimal, readOnly)
+        "int" -> TextInput(label, value, error, set, KeyboardType.Number, readOnly)
+        "text", "ratio" -> TextInput(label, value, error, set, if (f.validation == "10 digits") KeyboardType.Phone else KeyboardType.Text, readOnly, hint = if (f.type == "ratio") "Like 4:1" else null)
+        else -> Unit   // location, polygon and datetime are captured by the screen itself
     }
 }
 

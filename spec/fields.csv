@@ -118,6 +118,7 @@ H05,harvest,Fruit quality,enum,Good|Fair|Poor,O,all
 H06,harvest,Remarks,text,,O,all
 H07,harvest,Quality checks,checks,company list; each Good|Fair|Poor,O,all
 H08,harvest,Quality score,number,rule R18,Auto,all
+H09,harvest,Quality check remarks,notes,needed when Fair or Poor,O,all
 R01,receipt,Seed weight received kg,number,>0,M,all
 R02,receipt,Moisture %,number,0-100,M,all
 R03,receipt,Receipt date,date,,M,all

@@ -21,6 +21,7 @@ import app.cropgrowth.core.ui.ChoiceField
 import app.cropgrowth.core.ui.ErrorLine
 import app.cropgrowth.core.ui.FormFields
 import app.cropgrowth.core.ui.GpsButton
+import app.cropgrowth.core.ui.HelpLine
 import app.cropgrowth.core.ui.Hint
 import app.cropgrowth.core.ui.IconLine
 import app.cropgrowth.core.ui.Page
@@ -129,6 +130,7 @@ fun VisitScreen(store: Store, lotId: String, onBack: () -> Unit, onDone: () -> U
             if (Rules.overrideNeedsReason(stage, suggested)) TextInput("Why this stage?", values["V04"].orEmpty(), problems["V04"], { set("V04", it) })
         }
         ChoiceField("Crop condition", listOf("Good", "Fair", "Poor").map { it to it }, values["V05"].orEmpty(), problems["V05"], { set("V05", it) })
+        Fields.help("V05")?.let { HelpLine(it) }
         PhotoField("Your selfie", values["V12"].orEmpty(), single = true, error = problems["V12"]) { set("V12", it) }
         PhotoField("Photos · 1 or more", values["V06"].orEmpty(), single = false, error = problems["V06"]) { set("V06", it) }
 

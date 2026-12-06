@@ -1,10 +1,15 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { supabase } from '@/lib/supabase';
 import { useAccess } from '@/lib/access-context';
 
-type Check = { id: string; key: string | null; label: string; hint: string | null; sort: number; weight: number; active: boolean };
+type Check = { id: string; key: string | null; label: string; hint: string | null; sort: number; weight: number; active: boolean;
+  good_text: string | null; fair_text: string | null; poor_text: string | null; note_hint: string | null };
+type Picking = { id: string; picked_on: string; picking_no: number; lot_code: string; crop: string; grower: string; village: string; officer: string;
+  fruit_kg: number; quality_score: number | null; checks: Record<string, string> | null; check_notes: Record<string, string> | null; remarks: string | null };
+const WORDS = [['hint', 'About this check'], ['good_text', 'Good means'], ['fair_text', 'Fair means'], ['poor_text', 'Poor means'], ['note_hint', 'What to write in the remark']] as const;
+const LEVEL_ICON: Record<string, string> = { Good: 'check', Fair: 'alert', Poor: 'x' };
 const MAX_CUSTOM = 2;
 
 // The company's own quality checks for a picking (rule R18): which ones the officer is asked,
@@ -19,14 +24,19 @@ export default function Quality() {
   const [dragging, setDragging] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const [form, setForm] = useState({ label: '', hint: '' });
+  const [wording, setWording] = useState<string | null>(null);
+  const [pickings, setPickings] = useState<Picking[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const db = supabase();
-    const [c, q] = await Promise.all([db.from('companies').select('id').maybeSingle(), db.from('quality_checks').select('id,key,label,hint,sort,weight,active').order('sort')]);
+    const [c, q] = await Promise.all([db.from('companies').select('id').maybeSingle(), db.from('quality_checks').select('id,key,label,hint,sort,weight,active,good_text,fair_text,poor_text,note_hint').order('sort')]);
     if (c.error ?? q.error) { setError((c.error ?? q.error)!.message); return; }
+    // What officers rated and wrote, newest first. The server joins and scores; this page only lists.
+    const k = await db.rpc('picking_quality').not('checks', 'is', null).order('picked_on', { ascending: false }).limit(30);
+    if (!k.error) setPickings((k.data as Picking[]) ?? []);
     setCompanyId(c.data?.id ?? null); setList((q.data as Check[]) ?? []); setDirty(false);
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -47,7 +57,8 @@ export default function Quality() {
     setBusy(true); setError(null);
     const db = supabase();
     for (const [i, c] of list.entries()) {
-      const { error: e } = await db.from('quality_checks').update({ sort: i + 1, weight: c.weight, active: c.active, label: c.label.trim(), hint: c.hint?.trim() || null }).eq('id', c.id);
+      const { error: e } = await db.from('quality_checks').update({ sort: i + 1, weight: c.weight, active: c.active, label: c.label.trim(), hint: c.hint?.trim() || null,
+        good_text: c.good_text?.trim() || null, fair_text: c.fair_text?.trim() || null, poor_text: c.poor_text?.trim() || null, note_hint: c.note_hint?.trim() || null }).eq('id', c.id);
       if (e) { setBusy(false); setError(e.message.includes('duplicate') ? 'Two checks have the same name.' : e.message); return; }
     }
     setBusy(false); setNote('Saved. Phones get it at their next sync.'); await load();
@@ -74,12 +85,13 @@ export default function Quality() {
       <span className="hint">{canEdit ? 'Drag a row to rank it. Or use the arrows.' : 'Only owners and admins can change these.'}</span>
       <div className="tablebox">
         <table className="quality">
-          <thead><tr><th>Rank</th><th>Check</th><th>What the officer sees</th><th>Weight</th><th>Share of score</th><th>Asked</th></tr></thead>
+          <thead><tr><th>Rank</th><th>Check</th><th>Wording</th><th>Weight</th><th>Share of score</th><th>Asked</th></tr></thead>
           <tbody>
             {list.map((c, i) => {
               const share = c.active && total > 0 ? Math.round(c.weight * 100 / total) : 0;
               return (
-                <tr key={c.id} draggable={canEdit} className={over === i && dragging !== null && dragging !== i ? 'over' : dragging === i ? 'drag' : ''}
+                <Fragment key={c.id}>
+                <tr draggable={canEdit} className={over === i && dragging !== null && dragging !== i ? 'over' : dragging === i ? 'drag' : ''}
                   onDragStart={(e) => { setDragging(i); e.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => { setDragging(null); setOver(null); }}
                   onDragOver={(e) => { if (dragging !== null) { e.preventDefault(); setOver(i); } }} onDrop={(e) => { e.preventDefault(); if (dragging !== null) move(dragging, i); setDragging(null); setOver(null); }}>
                   <td>
@@ -96,7 +108,8 @@ export default function Quality() {
                     {canEdit ? <input aria-label={`Name of check ${i + 1}`} style={{ height: 40, minWidth: 180 }} maxLength={40} value={c.label} onChange={(e) => change(i, { label: e.target.value })} /> : c.label}
                     {c.key === null && <span className="mk-tag" style={{ marginLeft: 8 }}>Yours</span>}
                   </td>
-                  <td>{canEdit ? <input aria-label={`Hint for ${c.label}`} style={{ height: 40, minWidth: 240 }} maxLength={120} value={c.hint ?? ''} onChange={(e) => change(i, { hint: e.target.value })} /> : c.hint}</td>
+                  <td><button className="btn ghost" style={{ minHeight: 40 }} aria-expanded={wording === c.id} onClick={() => setWording(wording === c.id ? null : c.id)}>
+                    <Icon name={wording === c.id ? 'raise' : 'open'} size={16} />{wording === c.id ? 'Hide wording' : 'Show wording'}</button></td>
                   <td>{canEdit ? <input aria-label={`Weight of ${c.label}`} type="number" min={0} max={100} style={{ height: 40, width: 84 }} value={Number.isNaN(c.weight) ? '' : c.weight}
                     onChange={(e) => change(i, { weight: e.target.value === '' ? NaN : Math.round(Number(e.target.value)) })} /> : c.weight}</td>
                   <td><span className="sharecell">{c.active ? `${share}%` : 'Off'}<i aria-hidden="true"><b style={{ width: `${share}%` }} /></i></span></td>
@@ -104,6 +117,20 @@ export default function Quality() {
                     ? <button className="btn ghost" style={{ minHeight: 40 }} aria-pressed={c.active} onClick={() => change(i, { active: !c.active })}><Icon name={c.active ? 'check' : 'x'} size={16} />{c.active ? 'On' : 'Off'}</button>
                     : <span className="tag"><Icon name={c.active ? 'check' : 'x'} size={16} />{c.active ? 'On' : 'Off'}</span>}</td>
                 </tr>
+                {wording === c.id && (
+                  <tr><td colSpan={6}>
+                    <div className="card" style={{ display: 'grid', gap: 10 }}>
+                      {WORDS.map(([field, name]) => (
+                        <label key={field}>{name}
+                          {canEdit ? <input maxLength={120} value={c[field] ?? ''} onChange={(e) => change(i, { [field]: e.target.value })} /> : <span className="hint">{c[field] || 'Not set.'}</span>}
+                        </label>
+                      ))}
+                      <span className="hint">The officer sees the line for the level picked.</span>
+                      <span className="hint">Fair or Poor always needs a remark.</span>
+                    </div>
+                  </td></tr>
+                )}
+                </Fragment>
               );
             })}
             {list.length === 0 && <tr><td colSpan={6} className="hint">No checks yet.</td></tr>}
@@ -118,6 +145,31 @@ export default function Quality() {
       )}
       <span className="hint">Good is 100 points, Fair 50, Poor 0. Each counts by its share.</span>
       <span className="hint">Past pickings keep the score they had.</span>
+
+      <h2><Icon name="scale" size={16} />Latest pickings</h2>
+      <span className="hint">What officers rated, and what they wrote.</span>
+      <div className="tablebox">
+        <table>
+          <thead><tr><th>Date</th><th>Lot</th><th>Grower</th><th>Officer</th><th>Score</th><th>Ratings and remarks</th></tr></thead>
+          <tbody>
+            {pickings.map((k) => (
+              <tr key={k.id}>
+                <td>{k.picked_on}</td><td>{k.lot_code} · picking {k.picking_no}</td><td>{k.grower}, {k.village}</td><td>{k.officer}</td>
+                <td><strong>{k.quality_score === null ? 'None' : Number(k.quality_score)}</strong></td>
+                <td>
+                  {list.filter((c) => k.checks?.[c.id]).map((c) => (
+                    <span key={c.id} className="tag" style={{ display: 'flex', marginBottom: 4 }}>
+                      <Icon name={LEVEL_ICON[k.checks![c.id]] ?? 'check'} size={16} />{c.label}: {k.checks![c.id]}{k.check_notes?.[c.id] ? `. ${k.check_notes[c.id]}` : ''}
+                    </span>
+                  ))}
+                  {k.remarks && <span className="hint">{k.remarks}</span>}
+                </td>
+              </tr>
+            ))}
+            {pickings.length === 0 && <tr><td colSpan={6} className="hint">No rated pickings yet.</td></tr>}
+          </tbody>
+        </table>
+      </div>
 
       {canEdit && (
         <>

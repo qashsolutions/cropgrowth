@@ -382,18 +382,34 @@ class ScreensTest {
 
     @Test fun picking_asks_the_companys_quality_checks_and_scores_them() {
         seed()
-        store.put(Kind.CHECK, "c1", null, mapOf("label" to "Fruit maturity", "hint" to "Fruit is fully ripe.", "sort" to "2", "weight" to "30", "active" to "true"), synced = true)
+        store.put(Kind.CHECK, "c1", null, mapOf("label" to "Fruit maturity", "hint" to "Fruit is fully ripe.", "sort" to "2", "weight" to "30", "active" to "true",
+            "Good" to "All fruit is fully ripe.", "Fair" to "Some fruit is early.", "Poor" to "Much fruit is unripe.", "note_hint" to "Say how much fruit."), synced = true)
         store.put(Kind.CHECK, "c2", null, mapOf("label" to "Bag labels", "hint" to "", "sort" to "1", "weight" to "10", "active" to "true"), synced = true)
         store.put(Kind.CHECK, "c3", null, mapOf("label" to "Switched off", "hint" to "", "sort" to "3", "weight" to "50", "active" to "false"), synced = true)
         show { PickingScreen(store, "l1", {}) { done++ } }
         sees("Quality checks"); sees("Fruit maturity"); sees("Fruit is fully ripe."); sees("Bag labels"); gone("Switched off"); gone("Fruit quality")
         type("Fruit weight kg", "30"); tap("Yes"); tap("Save picking")
         assertEquals("A picking with unrated checks is not saved", 0, done); sees("Needed")
-        tap("Poor", 0); tap("Good", 1)                      // Bag labels (first in the admin's order) Poor, Fruit maturity Good
-        sees("Quality score 75 of 100")
+        tap("Poor", 0); tap("Fair", 1)                      // Bag labels (first in the admin's order) Poor, Fruit maturity Fair
+        sees("Fair: Some fruit is early."); sees("Say how much fruit."); sees("Say what you saw.")      // the meaning follows the choice; each asks for a remark
+        tap("Save picking")
+        assertEquals("Fair or Poor with no remark is not saved", 0, done); sees("Say what you saw")
+        type("Remark: Fruit maturity", "A tenth picked early"); type("Remark: Bag labels", "Two bags had no label")
+        tap("Good", 1)                                       // back to Good: the meaning changes and the remark box goes
+        sees("Good: All fruit is fully ripe."); gone("Remark: Fruit maturity"); sees("Quality score 75 of 100")
         tap("Save picking")
         val saved = store.list(Kind.PICKING).single()
         assertEquals(1, done); assertEquals("Good", saved["QC:c1"]); assertEquals("Poor", saved["QC:c2"]); assertEquals("75.0", saved["H08"])
+        assertEquals("Two bags had no label", saved["QN:c2"]); assertEquals("A remark for a Good rating is dropped", "", saved["QN:c1"])
+    }
+
+    @Test fun a_term_has_help_that_opens_and_closes() {
+        seed()
+        show { PickingScreen(store, "l1", {}) { done++ } }
+        gone("Only tagged fruit holds hybrid seed")
+        tap("What is this?", 1)                              // 0 is fruit weight, 1 is tagged fruit only
+        sees("A tag marks a flower crossed by hand. Only tagged fruit holds hybrid seed."); sees("Hide help")
+        tap("Hide help"); gone("Only tagged fruit holds hybrid seed")
     }
 
     @Test fun lot_detail_shows_a_pickings_quality_score() {

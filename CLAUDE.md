@@ -18,7 +18,8 @@ Read these before any change. They come from the product spec.
 
 ## Hard rules
 1. No AI or ML call at runtime. Calculations are the rules in `spec/rules.md`.
-2. A field exists only if it is in `spec/fields.csv`. Add it there first.
+2. A field exists only if it is in `spec/fields.csv`. Add it there first. A farming term gets one plain line in
+   `spec/help.csv` (same field ID); forms show it under the field as "What is this?".
 3. Every table has `company_id` and row-level security. Two product-wide lists have no
    `company_id` by design: `plans` and `faqs`. They still have row-level security.
 4. Additive changes only: add columns and API fields, never rename or drop. To change what a
@@ -49,7 +50,8 @@ Log every override with who and when. Units and required flags are admin-only.
 - Requiring face or fingerprint differs by phone model.
 - The Android app is tested on a simulated Android only, never on a real phone or emulator.
 - Phone sign-in needs the 6-digit code in the Supabase email template.
-- The database test for quality checks (`tests/sql/quality_checks_test.sql`) has not been run yet.
+- The "What is this?" help lines (`spec/help.csv`) are our own wording. The seed company has not read them.
+- The Good, Fair and Poor meanings for the five built-in checks are our own wording too.
 - The Quality page's drag and drop has not been tried in a browser.
 - The click-through demo is a hand-made copy of the app's screens. Change it whenever a screen changes.
 - Reminder emails are queued but not sent: no sender is set up (needs the domain and an email service).

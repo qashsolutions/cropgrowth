@@ -7,5 +7,5 @@ dependencies {
 }
 // One source of truth: the field list and crop templates come from /spec.
 tasks.processResources {
-    from(rootProject.file("../spec")) { include("fields.csv", "crop_templates.json"); into("spec") }
+    from(rootProject.file("../spec")) { include("fields.csv", "help.csv", "crop_templates.json"); into("spec") }
 }

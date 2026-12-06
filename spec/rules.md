@@ -110,6 +110,9 @@ Score = sum of (weight x points) over the rated checks, divided by the sum of th
 Good is 100 points, Fair 50, Poor 0. Weights need not add up to 100. No rated check, or no weight: no score.
 The score is fixed when the picking is saved; changing weights later does not change old scores.
 
+Each check says in plain words what Good, Fair and Poor mean; the phone shows the meaning of the level picked.
+A Fair or Poor rating needs a remark of 3 letters or more for that check. A Good rating needs none.
+
 Worked example: weights 30, 30, 20, 10, 10 with Good, Fair, Good, Poor, Good.
 (30x100 + 30x50 + 20x100 + 10x0 + 10x100) / 100 = 75.0.
 Only the first two rated, both Good: 100.0.

@@ -139,6 +139,17 @@ class RulesTest {
         assertEquals(listOf(false, true, false, true, true, false), listOf("2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04", "2027-01-14", "2027-01-16").map(::due))
     }
 
+    @Test fun every_help_text_belongs_to_a_real_field_and_is_short() {
+        assertTrue(Fields.helpIds.size >= 60)
+        for (id in Fields.helpIds) {
+            assertTrue(Fields.byId(id) != null, "Help for $id has no field")
+            val help = Fields.help(id)!!
+            assertTrue(help.length <= 90, "Help for $id is too long: $help")
+            for (sentence in help.split(". ")) assertTrue(sentence.trim().split(" ").size <= 12, "Help for $id has a long sentence: $sentence")
+        }
+        assertEquals("A tag marks a flower crossed by hand. Only tagged fruit holds hybrid seed.", Fields.help("H04")); assertNull(Fields.help("G01"))
+    }
+
     @Test fun r18_quality_score() {
         val weights = mapOf("maturity" to 30, "purity" to 30, "disease" to 20, "ripening" to 10, "soundness" to 10)
         assertEquals(75.0, Rules.qualityScore(weights, mapOf("maturity" to "Good", "purity" to "Fair", "disease" to "Good", "ripening" to "Poor", "soundness" to "Good")))
@@ -161,7 +172,7 @@ class RulesTest {
     }
 
     @Test fun spec_files_load() {
-        assertEquals(142, Fields.all.size)
+        assertEquals(143, Fields.all.size)
         assertEquals(11, Templates.crops.size)
         assertEquals(listOf("tomato", "chilli", "okra"), Templates.crops.keys.take(3))
         assertEquals(Templates.crops.keys, Templates.CROP_LABEL.keys)

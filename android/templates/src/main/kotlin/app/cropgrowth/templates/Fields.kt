@@ -20,6 +20,13 @@ object Fields {
         }
     }
     private val index by lazy { all.associateBy { it.id } }
+    /** Plain-words help for a field (spec/help.csv, "id|help"), or null when the name needs none. */
+    private val helpText: Map<String, String> by lazy {
+        val text = Fields::class.java.getResourceAsStream("/spec/help.csv")?.bufferedReader()?.readText().orEmpty()
+        text.lines().drop(1).mapNotNull { line -> line.split("|", limit = 2).takeIf { it.size == 2 && it[1].isNotBlank() }?.let { it[0].trim() to it[1].trim() } }.toMap()
+    }
+    fun help(id: String): String? = helpText[id]
+    val helpIds: Set<String> get() = helpText.keys
     fun byId(id: String): FieldDef? = index[id]
     fun get(vararg ids: String): List<FieldDef> = ids.mapNotNull { index[it] }
     /** Fields of one group that the officer fills in, for one crop. */

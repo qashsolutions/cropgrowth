@@ -108,3 +108,14 @@
 | 2026-12-05 | Website: an Overview page for owners and admins. Every lot grouped by field officer, state, crop or organiser, with organisers, growers and lots beneath; area, crop state, days since planting, days to harvest; search, sort, two charts, Excel and PDF | Owner asked for a visual, searchable, sortable company view | Built on a new `company_outlook()` function that joins the two existing ones. Grouping and sorting live in `web/lib/outlook.ts`; no rule is worked out in the browser. Officers show by email: there is no name field for staff yet |
 | 2026-12-06 | Picking gets an optional Remarks field (H06). The date already starts as today and opens a calendar; the demo now shows a calendar too | Owner's review of the picking screen | Migration 0028, sync mapping, 93 simulated tests pass. Fruit quality stays Good, Fair, Poor until the seed company names the 3 to 5 checks it wants at picking |
 | 2026-12-06 | Picking quality becomes a company scorecard (rule R18): built-in checks for fruit maturity, genetic purity, disease, even ripening and plant shape (on), sound fruit and handling (off to start), plus two of the company's own. The admin ranks by drag and drop, sets a weight for each and switches them on or off. The officer rates each Good, Fair or Poor and the picking gets a weighted score out of 100 | Owner: Good, Fair, Poor alone is generic; companies differ and want to decide what counts | Migration 0029, Kotlin and SQL against one worked example, website Quality page, phone picking screen. The old single quality question shows only when a phone has no checks yet. Checks are one list per company, not per crop. Scores are not yet on the Overview or Insights pages |
+
+## 2026-12-06: What Good, Fair and Poor mean; remarks; help for terms
+- Each quality check now carries five short texts: about the check, what Good, Fair and Poor mean, and what to write in the remark.
+  The five built-in checks ship with default wording; an admin can rewrite all of it on the Quality page. Migration 0030.
+- On the phone, the line under a check shows the meaning of the level picked. It changes with the choice.
+- A Fair or Poor rating needs a remark for that check (3 letters or more, 300 at most). The phone asks; the server refuses a picking without it.
+  A Good rating needs none. Field H09, stored as `pickings.check_notes`. Rule R18.
+- The Quality page lists the latest rated pickings with each rating and remark (`picking_quality()`).
+- Farming terms get plain-words help: `spec/help.csv`, one line per field ID, shown as "What is this?" under the field. 64 fields have one.
+  A test fails if a help line names a missing field, is over 90 letters, or has a sentence over 12 words.
+- `tests/sql/quality_checks_test.sql` was run: 31 of 31 as expected.
