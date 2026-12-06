@@ -160,3 +160,13 @@
   "Use another email" on the phone is now "Fix the email": it is there to correct a typing mistake.
 - The receipt's "Received by" and the Sync tab now show the officer's name and employee ID.
 - `tests/sql/person_test.sql` was run: 8 of 8 as expected.
+
+## 2026-12-06: The admin is the parent; officers see only what they need
+- Officer work flows up: everything an officer records syncs to the company and the office sees all of it.
+- Officers read down only what they need: their own growers and everything under them (already enforced since migration 0003),
+  plus the lists the admin sets (hybrids, parent seed, stage days, quality checks, the company name and logo).
+- Found and fixed: an officer could read every colleague's profile row (email, name, employee ID, phone link).
+  Migration 0035 adds a restrictive rule so an officer reads only their own row. Admins and managers are unchanged.
+  `tests/sql/officer_scope_test.sql` was run: 5 of 5 as expected.
+- Still open: an officer can read the whole company row (plan and paid-until dates) and every organiser in the company.
+  Neither is shown in the app. Tightening the company row needs the website to read plan details another way.
