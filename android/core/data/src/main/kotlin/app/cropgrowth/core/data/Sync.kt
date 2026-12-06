@@ -123,6 +123,7 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
                 table.ownerColumn?.let { put(it, session.userId) }
                 for ((field, column) in table.columns) r[field].takeIf { it.isNotBlank() }?.let { put(column, toServer(column, it)) }
                 farmPath?.let { put("photo_path", it) }
+                if (kind == Kind.PICKING || kind == Kind.RECEIPT) put("device_id", session.deviceId)
                 // The quality ratings of a picking (H07) are kept as "QC:<check id>" values and sent as one object.
                 if (kind == Kind.PICKING) r.values.filterKeys { it.startsWith(QC) }.filterValues { it.isNotBlank() }.takeIf { it.isNotEmpty() }?.let { rated ->
                     put("checks", buildJsonObject { for ((k, v) in rated) put(k.removePrefix(QC), v) })
@@ -171,6 +172,7 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
             paths = paths + extra.values.flatten()
             api.insert("visits", buildJsonObject {
                 put("id", r.id); put("company_id", session.companyId); put("lot_id", r.parentId); put("officer_id", session.userId)
+                put("device_id", session.deviceId)          // the server takes field work only from the phone bound to this account
                 put("visited_at", r["V01"].ifBlank { Instant.ofEpochMilli(r.createdAt).toString() })
                 r["lat"].toDoubleOrNull()?.let { put("lat", it) }
                 r["lng"].toDoubleOrNull()?.let { put("lng", it) }

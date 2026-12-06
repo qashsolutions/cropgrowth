@@ -90,7 +90,7 @@ begin
   begin perform sa_outbox(); r := r || 'admin_reads_outbox=ALLOWED (blocked); '; exception when others then r := r || 'admin_reads_outbox=blocked (blocked); '; end;
   execute 'reset role';
   execute 'set local role anon';
-  select count(*) into n from plans where public; r := r || 'public_price_list=' || n || ' (5); ';
+  select count(*) into n from plans where public; r := r || 'public_price_list=' || n || ' (6); ';
   begin perform my_access(); r := r || 'anon_access=ALLOWED (blocked); '; exception when others then r := r || 'anon_access=blocked (blocked); '; end;
   execute 'reset role';
   raise exception 'RESULTS (rolled back) %', r;

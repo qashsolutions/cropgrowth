@@ -74,7 +74,10 @@ Log every override with who and when. Units and required flags are admin-only.
 - The click-through demo is a hand-made copy of the app's screens. Change it whenever a screen changes.
 - Reminder emails are queued but not sent: no sender is set up (needs the domain and an email service).
 - The plan-ended screens (website and phone) have been tested by rule, never seen by a real lapsed company.
-- Storage quotas (5, 25, 120 GB) rest on an estimate of 1 GB per officer per season.
+- Storage quotas (8 to 32 GB on the public plans) rest on an estimate of 1 GB per officer per season.
+- Field work is refused from any phone but the one bound to the account. Older app builds that do not send the
+  phone ID can no longer sync visits, pickings or receipts. Untested on a real phone.
+- The home page's Founders offer still names the Growth plan, which is no longer offered. Awaiting a decision.
 - Insights, Plan, Import and Overview pages have not been seen with real company data.
 - Import has not been tried with a file saved by Microsoft Excel itself.
 - Stage days for the eight newer crops, and the crop and season codes, await the seed company.

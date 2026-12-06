@@ -197,3 +197,15 @@
 - Team gets 15 GB, on the same estimate of about 1 GB per officer per season. A new FAQ explains it.
 - Plan notes no longer carry a price, so a price change is one number per plan.
 - The Founders offer (50% off Growth) follows the new Growth price automatically.
+
+## 2026-12-06: One account, one phone; strict storage; new plan ladder
+- Sharing one sign-in between officers: the account was already bound to one phone at sign-in, and a second phone raised a
+  "sharing" flag. Now the server also refuses every visit, picking and seed receipt that does not carry the bound phone's ID
+  (migration 0039). Visits far apart in too little time already raise a flag (max 120 km/h). Each visit has a live selfie
+  only the office sees. The daily cap is now 25 visits per officer on the new plans, so two people on one sign-in stand out.
+- Storage: uploads now check the exact space used at that moment, not a 10-minute-old count. At most one 5 MB photo can pass the limit.
+- Plans, set by the product owner: ₹2,000 a month per officer and ₹3,000 a month for the admin, yearly, with less per officer
+  for bigger teams (0, 10, 15, 20, 25% off the officer part; the admin part never changes):
+  3 officers ₹1,08,000 · 5 ₹1,44,000 · 7 ₹1,79,000 · 10 ₹2,28,000 · 15 ₹3,06,000 · Enterprise above 15.
+  The discount steps are our proposal. Seasonal, Team, Starter and Growth are hidden, kept for anyone already on them.
+- `tests/sql/device_and_storage_test.sql` was run: 8 of 8 as expected. subscription_test now expects 6 public plans.

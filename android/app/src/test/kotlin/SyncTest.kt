@@ -143,6 +143,7 @@ class SyncTest {
         val grower = body("/rest/v1/growers")
         assertEquals("company-1", text(grower, "company_id")); assertEquals("officer-1", text(grower, "created_by")); assertEquals("Murugan", text(grower, "name"))
         val visit = body("/rest/v1/visits")
+        assertEquals("Field work names this phone", session.deviceId, text(visit, "device_id"))
         assertEquals("officer-1", text(visit, "officer_id")); assertEquals("good", text(visit, "crop_condition")); assertEquals("crossing", text(visit, "suggested_stage"))
         assertFalse("The phone must not claim on-site; the server decides", visit.containsKey("on_site"))
         assertFalse(visit.containsKey("override_reason"))
