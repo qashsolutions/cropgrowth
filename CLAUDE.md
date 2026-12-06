@@ -7,7 +7,8 @@ Read these before any change. They come from the product spec.
   lab result, admin web, rule builder, licence guardrails, production targets, parent seed
   balance, crop calendar, area from walked corners, projection, insights charts, spreadsheet import,
   plans with quotas, trial, subscription dates, grace period and reminder queue,
-  company quality checks with rank, weight and a weighted picking score (rule R18).
+  company quality checks with rank, weight and a weighted picking score (rule R18),
+  seed receipt as a document: number, check code, QR code, signature, PDF share, check page (rule R19).
 - Crops: 11 vegetable crops. Tomato, chilli and okra come first; the other eight have draft stage days.
 - Plans: prices and quotas live only in the `plans` table. Never type a seat, storage or price number
   into a page. Access follows rule R16; the product owner records paid-until dates by hand.
@@ -53,6 +54,11 @@ Log every override with who and when. Units and required flags are admin-only.
 - The "What is this?" help lines (`spec/help.csv`) are our own wording. The seed company has not read them.
 - The Good, Fair and Poor meanings for the five built-in checks are our own wording too.
 - The Quality page's drag and drop has not been tried in a browser.
+- The receipt PDF has never been made: the simulated Android has no PDF engine. Its layout, the share list and the
+  signature box under a real finger all need a real phone.
+- The receipt QR holds plain text until `RECEIPT_LINK` (phone) and `NEXT_PUBLIC_RECEIPT_LINK` (website) are set to the
+  bought domain. The `/check` page and the Receipts page have not been opened in a browser.
+- The signature is required on every receipt. The seed company has not confirmed that suits the field.
 - The click-through demo is a hand-made copy of the app's screens. Change it whenever a screen changes.
 - Reminder emails are queued but not sent: no sender is set up (needs the domain and an email service).
 - The plan-ended screens (website and phone) have been tested by rule, never seen by a real lapsed company.

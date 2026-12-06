@@ -25,7 +25,8 @@ class NegativeRulesTest {
         assertTrue(bad("X05", "99999999999999999999"))      // absurdly large
         assertTrue(bad("X04", "2.5"))                       // int field
         val receipt = Fields.group("receipt", "tomato")
-        val r = mapOf("R01" to "18", "R02" to "8", "R03" to "2026-12-01", "R06" to "Farm")
+        val r = mapOf("R01" to "18", "R02" to "8", "R03" to "2026-12-01", "R06" to "Farm", "R07" to "Grower", "R08" to "S. Murugan", "R09" to "M40 120 L52 118")
+        assertTrue("R09" in Rules.validate(receipt, r - "R09")); assertTrue("R08" in Rules.validate(receipt, r - "R08"))   // who handed over, and their signature
         assertTrue(Rules.validate(receipt, r).isEmpty())
         assertTrue("R02" in Rules.validate(receipt, r + ("R02" to "101")))
         assertTrue("R02" in Rules.validate(receipt, r + ("R02" to "-0.1")))

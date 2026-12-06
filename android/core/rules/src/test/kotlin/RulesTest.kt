@@ -150,6 +150,14 @@ class RulesTest {
         assertEquals("A tag marks a flower crossed by hand. Only tagged fruit holds hybrid seed.", Fields.help("H04")); assertNull(Fields.help("G01"))
     }
 
+    @Test fun r19_receipt_number_and_check_code() {
+        val id = "3f2a91bc-4d5e-4f60-8a71-9b2c3d4e5f60"
+        assertEquals("R-3F2A9-1BC4D", Rules.receiptNo(id)); assertEquals("3D4E5F60", Rules.receiptCode(id))
+        assertEquals("CROPGROWTH RECEIPT R-3F2A9-1BC4D CODE 3D4E5F60", Rules.receiptQr("R-3F2A9-1BC4D", "3D4E5F60", ""))
+        assertEquals("https://cropgrowth.app/check?r=R-3F2A9-1BC4D&c=3D4E5F60", Rules.receiptQr("R-3F2A9-1BC4D", "3D4E5F60", "https://cropgrowth.app/"))
+        assertEquals("", Rules.receiptNo("short")); assertEquals("", Rules.receiptCode(""))
+    }
+
     @Test fun r18_quality_score() {
         val weights = mapOf("maturity" to 30, "purity" to 30, "disease" to 20, "ripening" to 10, "soundness" to 10)
         assertEquals(75.0, Rules.qualityScore(weights, mapOf("maturity" to "Good", "purity" to "Fair", "disease" to "Good", "ripening" to "Poor", "soundness" to "Good")))
@@ -172,7 +180,7 @@ class RulesTest {
     }
 
     @Test fun spec_files_load() {
-        assertEquals(143, Fields.all.size)
+        assertEquals(148, Fields.all.size)
         assertEquals(11, Templates.crops.size)
         assertEquals(listOf("tomato", "chilli", "okra"), Templates.crops.keys.take(3))
         assertEquals(Templates.crops.keys, Templates.CROP_LABEL.keys)

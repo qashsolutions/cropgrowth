@@ -16,4 +16,5 @@ dependencies {
     api(libs.activity.compose)
     api(libs.lifecycle.runtime)
     implementation(libs.core.ktx)
+    implementation(libs.zxing.core)   // QR codes for receipts, made on the phone with no signal
 }

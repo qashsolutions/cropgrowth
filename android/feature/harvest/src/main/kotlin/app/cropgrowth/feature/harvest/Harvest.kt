@@ -1,6 +1,7 @@
 package app.cropgrowth.feature.harvest
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import app.cropgrowth.core.data.Kind
 import app.cropgrowth.core.data.LotInfo
@@ -13,6 +14,9 @@ import app.cropgrowth.core.ui.ChoiceField
 import app.cropgrowth.core.ui.SectionTitle
 import app.cropgrowth.core.ui.TextInput
 import app.cropgrowth.core.ui.Hint
+import app.cropgrowth.core.ui.HelpLine
+import app.cropgrowth.core.ui.Signature
+import app.cropgrowth.core.ui.SignaturePad
 import app.cropgrowth.core.ui.IconLine
 import app.cropgrowth.core.ui.Palette
 import app.cropgrowth.core.ui.RecordForm
@@ -65,20 +69,40 @@ fun PickingScreen(store: Store, lotId: String, onBack: () -> Unit, onDone: () ->
     }
 }
 
+/**
+ * A new seed receipt, or one being corrected. A receipt can be changed until it has synced (rule R19); after that it is fixed.
+ * It names who handed the seed over and carries their signature, so the grower or organiser has proof.
+ */
 @Composable
-fun ReceiptScreen(store: Store, lotId: String, onBack: () -> Unit, onDone: () -> Unit) {
+fun ReceiptScreen(store: Store, lotId: String, onBack: () -> Unit, receiptId: String? = null, officer: String = "", onDone: (String) -> Unit) {
     val lot = remember { store.get(lotId) } ?: return
+    val existing = remember { receiptId?.let(store::get)?.takeIf { it.kind == Kind.RECEIPT && !it.synced } }
+    val grower = remember { store.get(lot.parentId.orEmpty())?.let { plot -> store.get(plot.parentId.orEmpty()) } }
+    val growerName = grower?.get("G01").orEmpty()
+    val organiserName = remember { grower?.get("G17")?.takeIf { it.isNotBlank() }?.let(store::get)?.get("O02").orEmpty() }
     // The goal is the pre-harvest estimate (PH02) from the newest visit that has one.
     val estimate = remember { LotInfo.visits(store, lotId).firstOrNull { it["PH02"].isNotBlank() }?.get("PH02")?.toDoubleOrNull() }
-    RecordForm("Seed receipt", LotInfo.title(store, lot), Fields.group("receipt", LotInfo.crop(store, lot)),
-        mapOf("R03" to LotInfo.today().toString()), "Save receipt", onBack = onBack,
-        extra = { values, _, _ ->
+    RecordForm("Seed receipt", LotInfo.title(store, lot), Fields.group("receipt", LotInfo.crop(store, lot)).filter { it.id != "R09" },
+        existing?.values ?: mapOf("R03" to LotInfo.today().toString(), "R07" to "Grower", "R08" to growerName), "Save receipt", onBack = onBack,
+        check = { v ->
+            (if (v["R08"].orEmpty().trim().length !in 2..80) mapOf("R08" to "2 to 80 letters") else emptyMap()) +
+                (if (Signature.parse(v["R09"].orEmpty()).isEmpty()) mapOf("R09" to "Ask them to sign") else emptyMap())
+        },
+        extra = { values, set, problems ->
+            // Picking who handed it over fills in their name, unless the officer has typed another.
+            val who = values["R07"].orEmpty()
+            LaunchedEffect(who) {
+                if (values["R08"].orEmpty() in setOf("", growerName, organiserName)) set("R08", when (who) { "Grower" -> growerName; "Organiser" -> organiserName; else -> "" })
+            }
+            SignaturePad("Signature of that person", values["R09"].orEmpty(), problems["R09"]) { set("R09", it) }
+            Fields.help("R09")?.let { HelpLine(it) }
             val got = values["R01"]?.toDoubleOrNull()
             if (estimate == null) Hint("No yield estimate was recorded.")
             else if (got != null) Rules.yieldPct(got, estimate)?.let { IconLine(AppIcons.Scale, "$it% of the ${estimate.toString().removeSuffix(".0")} kg goal", Palette.Green, bold = true) }
         }) { values ->
-        store.put(Kind.RECEIPT, store.newId(), lotId, values)
+        val id = existing?.id ?: store.newId()
+        store.put(Kind.RECEIPT, id, lotId, values + (if (officer.isNotBlank()) mapOf("by" to officer) else emptyMap()))
         advance(store, lotId, "receipt")
-        onDone()
+        onDone(id)
     }
 }

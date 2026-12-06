@@ -46,6 +46,7 @@ import app.cropgrowth.feature.growers.OrganiserDetailScreen
 import app.cropgrowth.feature.search.SearchScreen
 import app.cropgrowth.feature.harvest.PickingScreen
 import app.cropgrowth.feature.harvest.ReceiptScreen
+import app.cropgrowth.feature.harvest.ReceiptViewScreen
 import app.cropgrowth.feature.lab.LabScreen
 import app.cropgrowth.feature.lots.LotDetailScreen
 import app.cropgrowth.feature.lots.NewLotScreen
@@ -210,11 +211,20 @@ fun AppNav(graph: AppGraph) {
         }
         composable("lot/{id}") { e ->
             val id = e.arguments?.getString("id").orEmpty()
-            LotDetailScreen(store, id, role, { nav.popBackStack() }, { nav.navigate("visit/$id") }, { nav.navigate("picking/$id") }, { nav.navigate("receipt/$id") }, { nav.navigate("lab/$id") })
+            LotDetailScreen(store, id, role, { nav.popBackStack() }, { nav.navigate("visit/$id") }, { nav.navigate("picking/$id") }, { nav.navigate("receipt/$id") }, { nav.navigate("lab/$id") }, { nav.navigate("receipt-view/$it") })
         }
         composable("visit/{lotId}") { e -> VisitScreen(store, e.arguments?.getString("lotId").orEmpty(), { nav.popBackStack() }) { nav.popBackStack() } }
         composable("picking/{lotId}") { e -> PickingScreen(store, e.arguments?.getString("lotId").orEmpty(), { nav.popBackStack() }) { nav.popBackStack() } }
-        composable("receipt/{lotId}") { e -> ReceiptScreen(store, e.arguments?.getString("lotId").orEmpty(), { nav.popBackStack() }) { nav.popBackStack() } }
+        // Saving a receipt opens it, ready to share with the grower or organiser.
+        composable("receipt/{lotId}") { e -> ReceiptScreen(store, e.arguments?.getString("lotId").orEmpty(), { nav.popBackStack() }, officer = graph.session.email.orEmpty()) { id -> nav.popBackStack(); nav.navigate("receipt-view/$id") } }
+        composable("receipt-view/{id}") { e ->
+            val id = e.arguments?.getString("id").orEmpty()
+            ReceiptViewScreen(store, id, { nav.popBackStack() }) { nav.navigate("receipt-edit/$id") }
+        }
+        composable("receipt-edit/{id}") { e ->
+            val id = e.arguments?.getString("id").orEmpty()
+            ReceiptScreen(store, store.get(id)?.parentId.orEmpty(), { nav.popBackStack() }, receiptId = id, officer = graph.session.email.orEmpty()) { nav.popBackStack(); nav.popBackStack(); nav.navigate("receipt-view/$id") }
+        }
         composable("lab/{lotId}") { e -> LabScreen(store, e.arguments?.getString("lotId").orEmpty(), role, { nav.popBackStack() }) { nav.popBackStack() } }
     }
 }

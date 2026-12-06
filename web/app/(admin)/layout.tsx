@@ -11,7 +11,7 @@ import { accessNotice, allowed as planAllows, endedText } from '@/lib/plan';
 const MENU = [
   ['/overview', 'Overview', 'chart'], ['/insights', 'Insights', 'trend'], ['/plan', 'Plan', 'target'],
   ['/users', 'Users', 'user'],
-  ['/organisers', 'Organisers', 'pin'], ['/templates', 'Templates', 'list'], ['/quality', 'Quality', 'check'], ['/hybrids', 'Hybrids', 'leaf'],
+  ['/organisers', 'Organisers', 'pin'], ['/templates', 'Templates', 'list'], ['/quality', 'Quality', 'check'], ['/receipts', 'Receipts', 'scale'], ['/hybrids', 'Hybrids', 'leaf'],
   ['/lots', 'Lots', 'chart'], ['/rules', 'Rules', 'rule'], ['/import', 'Import', 'up'], ['/export', 'Export', 'down'], ['/settings', 'Settings', 'gear'],
 ] as const;
 

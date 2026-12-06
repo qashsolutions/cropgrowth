@@ -8,4 +8,7 @@ android {
 }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 // Build rule 5: core and templates only. Never another feature.
-dependencies { implementation(project(":core:ui")) }
+dependencies {
+    implementation(project(":core:ui"))
+    implementation(libs.core.ktx)   // FileProvider, to share the receipt PDF
+}

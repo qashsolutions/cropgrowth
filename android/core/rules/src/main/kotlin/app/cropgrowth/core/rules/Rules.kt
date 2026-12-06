@@ -130,6 +130,14 @@ object Rules {
      * R18. Weighted quality score for a picking, 0 to 100, one decimal. Good 100, Fair 50, Poor 0.
      * Only rated checks count. Null when nothing is rated or the rated weights add up to zero.
      */
+    /** R19. The receipt number, from the record ID, so it can be printed with no signal. Blank for a malformed ID. */
+    fun receiptNo(id: String): String { val h = id.replace("-", "").uppercase(); return if (h.length < 18) "" else "R-" + h.substring(0, 5) + "-" + h.substring(5, 10) }
+    /** R19. The check code printed beside the number: the last 8 characters of the ID. */
+    fun receiptCode(id: String): String { val h = id.replace("-", "").uppercase(); return if (h.length < 18) "" else h.takeLast(8) }
+    /** R19. What the QR code holds: a link to the check page once a website link is set, plain text until then. */
+    fun receiptQr(number: String, code: String, link: String): String =
+        if (link.isBlank()) "CROPGROWTH RECEIPT $number CODE $code" else link.trimEnd('/') + "/check?r=$number&c=$code"
+
     fun qualityScore(weights: Map<String, Int>, ratings: Map<String, String>): Double? {
         var total = 0; var points = 0
         for ((id, rating) in ratings) {

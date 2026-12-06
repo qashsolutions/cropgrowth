@@ -28,6 +28,7 @@ object Kind {
     const val NOTE = "note"; const val PICKING = "picking"; const val RECEIPT = "receipt"; const val LAB = "lab"
     const val ORGANISER = "organiser"
     const val HYBRID = "hybrid"; const val PARENT_LOT = "parent_lot"; const val TEMPLATE = "template"
+    const val COMPANY = "company"      // the company's name, for the receipt heading; read-only here
     const val CHECK = "check"          // the company's quality checks for a picking (rule R18); set by the admin, read-only here
 }
 
@@ -83,3 +84,10 @@ class Store(context: Context) : SQLiteOpenHelper(context.applicationContext, "cr
     private fun encode(values: Map<String, String>) = JsonObject(values.mapValues { JsonPrimitive(it.value) }).toString()
     private fun decode(text: String): Map<String, String> = Json.parseToJsonElement(text).jsonObject.mapValues { it.value.jsonPrimitive.content }
 }
+
+/**
+ * The website link printed inside a receipt's QR code (rule R19). Blank until the product domain is bought:
+ * the QR then holds the receipt number and check code as plain text. Set it to "https://cropgrowth.app" once the
+ * domain is live; the check page is already built at /check.
+ */
+const val RECEIPT_LINK = ""

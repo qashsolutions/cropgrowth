@@ -27,11 +27,18 @@ import app.cropgrowth.feature.growers.OrganiserDetailScreen
 import app.cropgrowth.feature.search.SearchScreen
 import app.cropgrowth.feature.harvest.PickingScreen
 import app.cropgrowth.feature.harvest.ReceiptScreen
+import app.cropgrowth.feature.harvest.ReceiptViewScreen
+import app.cropgrowth.feature.harvest.receiptDoc
+import app.cropgrowth.core.rules.Rules
 import app.cropgrowth.feature.lab.LabScreen
 import app.cropgrowth.feature.lots.LotDetailScreen
 import app.cropgrowth.feature.lots.NewLotScreen
 import app.cropgrowth.feature.visits.VisitScreen
 import app.cropgrowth.feature.visits.VisitsScreen
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.performTextClearance
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -437,6 +444,54 @@ class ScreensTest {
         type("Moisture %", "150"); tap("Farm"); tap("Save receipt")
         assertEquals(0, store.list(Kind.RECEIPT).size); sees("Between 0 and 100")
     }
+
+    @Test fun receipt_needs_a_name_and_a_signature_then_opens_ready_to_share() {
+        seed()
+        store.put(Kind.COMPANY, "co", null, mapOf("name" to "Demo Seeds"), synced = true)
+        var saved = ""
+        show { ReceiptScreen(store, "l1", {}, officer = "ravi@demoseeds.in") { saved = it } }
+        type("Seed weight received kg", "19.8"); type("Moisture %", "8"); tap("Farm")
+        sees("S. Murugan")                                   // handed over by the grower, name filled in
+        tap("Save receipt"); assertEquals("No signature, no receipt", 0, store.list(Kind.RECEIPT).size); sees("Ask them to sign")
+        ui.onNodeWithContentDescription("Signature box").performScrollTo().performTouchInput { swipeRight() }
+        sees("Clear signature"); tap("Save receipt")
+        val r = store.list(Kind.RECEIPT).single()
+        assertEquals(r.id, saved); assertEquals("Grower", r["R07"]); assertEquals("S. Murugan", r["R08"]); assertTrue(r["R09"].matches(Regex("^[ML0-9 ]+$")))
+        val doc = receiptDoc(store, r)
+        assertEquals(Rules.receiptNo(r.id), doc.number); assertEquals("Demo Seeds", doc.company)
+        assertEquals("CROPGROWTH RECEIPT ${doc.number} CODE ${doc.code}", doc.qr)
+        assertTrue(doc.rows.contains("Seed weight" to "19.8 kg")); assertTrue(doc.rows.contains("Handed over by" to "Grower · S. Murugan")); assertTrue(doc.rows.contains("Received by" to "ravi@demoseeds.in"))
+        assertTrue(receiptDoc(store, r, "https://cropgrowth.app").qr.startsWith("https://cropgrowth.app/check?r=R-"))
+    }
+
+    @Test fun a_saved_receipt_shows_its_number_and_code_and_can_be_edited_until_synced() {
+        seed()
+        val id = "3f2a91bc-4d5e-4f60-8a71-9b2c3d4e5f60"
+        store.put(Kind.RECEIPT, id, "l1", mapOf("R01" to "19.8", "R02" to "8", "R03" to "2026-12-06", "R06" to "Farm", "R07" to "Grower", "R08" to "S. Murugan", "R09" to "M40 120 L52 118 L70 96"))
+        var edit = 0
+        show { ReceiptViewScreen(store, id, {}) { edit++ } }
+        sees("R-3F2A9-1BC4D"); sees("Check code 3D4E5F60"); sees("Seed weight: 19.8 kg"); sees("Handed over by: Grower · S. Murugan"); sees("Waiting to sync.")
+        ui.onNodeWithContentDescription("QR code").performScrollTo().assertIsDisplayed(); ui.onNodeWithContentDescription("Signature").assertExists()
+        sees("Share receipt"); tap("Edit receipt"); assertEquals(1, edit)
+    }
+
+    @Test fun a_synced_receipt_cannot_be_edited() {
+        seed()
+        store.put(Kind.RECEIPT, "3f2a91bc-4d5e-4f60-8a71-9b2c3d4e5f60", "l1", mapOf("R01" to "19.8", "R02" to "8", "R03" to "2026-12-06", "R06" to "Farm"), synced = true)
+        show { ReceiptViewScreen(store, "3f2a91bc-4d5e-4f60-8a71-9b2c3d4e5f60", {}) {} }
+        sees("Synced. The office has it."); gone("Edit receipt"); sees("Share receipt")
+    }
+
+    @Test fun editing_a_receipt_keeps_its_number() {
+        seed()
+        val id = "3f2a91bc-4d5e-4f60-8a71-9b2c3d4e5f60"
+        store.put(Kind.RECEIPT, id, "l1", mapOf("R01" to "19.8", "R02" to "8", "R03" to "2026-12-06", "R06" to "Farm", "R07" to "Grower", "R08" to "S. Murugan", "R09" to "M40 120 L52 118 L70 96"))
+        show { ReceiptScreen(store, "l1", {}, receiptId = id) { done++ } }
+        ui.onNodeWithText("Moisture %").performScrollTo().performTextClearance(); type("Moisture %", "9"); tap("Save receipt")
+        assertEquals(1, done); assertEquals(1, store.list(Kind.RECEIPT).size); assertEquals("9", store.get(id)!!["R02"]); assertEquals("M40 120 L52 118 L70 96", store.get(id)!!["R09"])
+    }
+
+    // The PDF file itself cannot be made on the simulated Android (it has no PDF engine). It needs a real phone.
 
     @Test fun lab_is_read_only_for_an_officer_and_a_form_for_an_admin() {
         seed()

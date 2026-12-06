@@ -39,6 +39,8 @@ object AppIcons {
     val Flask = icon("flask", "M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3", "M8 15h8")
     val Out = icon("out", "M10 4H5v16h5M14 8l4 4-4 4M18 12H9")
     val Help = icon("help", "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z", "M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01")
+    val Share = icon("share", "M12 15V3M8 7l4-4 4 4M5 12v8h14v-8")
+    val Edit = icon("edit", "M4 20h4L19 9l-4-4L4 16z", "M14 6l4 4")
     val Search = icon("search", "M11 5a6 6 0 1 0 0 12a6 6 0 1 0 0-12z", "M20 20l-4.5-4.5")
     val Filter = icon("filter", "M4 6h16M7 12h10M10 18h4")
     val Lock = icon("lock", "M6 11h12v10H6z", "M8 11V8a4 4 0 0 1 8 0v3")

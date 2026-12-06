@@ -119,3 +119,18 @@
 - Farming terms get plain-words help: `spec/help.csv`, one line per field ID, shown as "What is this?" under the field. 62 fields have one.
   A test fails if a help line names a missing field, is over 90 letters, or has a sentence over 8 words.
 - `tests/sql/quality_checks_test.sql` was run: 31 of 31 as expected.
+
+## 2026-12-06: The seed receipt is a document the grower can keep
+- Each receipt has a number and a check code, both taken from the record ID the phone makes (rule R19). They work with no signal.
+- The receipt names who handed the seed over (grower, organiser or other) and carries that person's signature, drawn on the screen.
+  The signature is kept as pen strokes in text, so it syncs with the record. There is no picture file. Fields R07 to R11. Migration 0031.
+- After saving, the officer sees the receipt with a QR code and a "Share receipt" button. The PDF is made on the phone and goes to the
+  phone's share list. It is drawn from the record each time, not stored as a file.
+- A receipt can be edited on the phone until it has synced. The product owner chose this over "locked once saved".
+  A PDF shared before a correction can differ from the final record; the PDF says when it was made before syncing.
+- QR code: both kinds are built. With no link set it holds the number and code as text. With the domain set it opens `/check`,
+  which shows the receipt's facts and no names, with no sign-in. The link is one constant on the phone and one setting on the website.
+- Website: a Receipts page lists every receipt, opens one for printing or saving as PDF, and checks a number and code.
+  The QR text comes from the server (`receipt_qr`, migration 0032), so the website works no rule out.
+- New libraries: ZXing core on the phone (Apache 2.0) and qrcode-generator on the website and in the demo (MIT).
+- `tests/sql/receipt_test.sql` was run: 14 of 14 as expected before the QR check was added to it; the QR function was checked on its own.

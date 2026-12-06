@@ -125,6 +125,11 @@ R03,receipt,Receipt date,date,,M,all
 R04,receipt,Extraction method,enum,Wet with fermentation|Dry,O,all
 R05,receipt,Fermentation hours,number,,O,tomato
 R06,receipt,Received at,enum,Farm|Company point,M,all
+R07,receipt,Handed over by,enum,Grower|Organiser|Other,M,all
+R08,receipt,Name of that person,text,2 to 80 letters,M,all
+R09,receipt,Signature,signature,signed on the screen,M,all
+R10,receipt,Receipt number,text,rule R19,Auto,all
+R11,receipt,Check code,text,rule R19,Auto,all
 L01,lab,Germination %,number,0-100,M,all
 L02,lab,Genetic purity %,number,0-100,M,all
 L03,lab,Result,enum,Pass|Fail,M,all

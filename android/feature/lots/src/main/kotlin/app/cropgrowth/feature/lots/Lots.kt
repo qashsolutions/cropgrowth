@@ -68,7 +68,7 @@ private fun fruitSet(visits: List<Record>): Double? =
 @Composable
 fun LotDetailScreen(
     store: Store, lotId: String, role: String?, onBack: () -> Unit,
-    onVisit: () -> Unit, onPicking: () -> Unit, onReceipt: () -> Unit, onLab: () -> Unit,
+    onVisit: () -> Unit, onPicking: () -> Unit, onReceipt: () -> Unit, onLab: () -> Unit, onReceiptOpen: (String) -> Unit = {},
 ) {
     val tick by store.changes.collectAsState()
     val lot = remember(tick) { store.get(lotId) } ?: return
@@ -126,7 +126,7 @@ fun LotDetailScreen(
         }
         for (r in receipts) {
             SectionTitle(AppIcons.Note, "Seed received")
-            RowCard("${r["R01"]} kg seed", AppIcons.Calendar to showDate(r["R03"]), AppIcons.Pin to r["R06"], status = if (r.synced) "Synced" else "Waiting")
+            RowCard("${r["R01"]} kg seed", AppIcons.Calendar to showDate(r["R03"]), AppIcons.Pin to r["R06"], status = if (r.synced) "Synced" else "Waiting", onClick = { onReceiptOpen(r.id) })
         }
     }
 }

@@ -140,3 +140,18 @@ Worked examples (1 Jan 2027 is a Friday):
 ### R17. Reminder emails in the grace period
 While a company is in `grace`, each active owner and admin gets one email on day 1, 3, 5 ... after the end date.
 Worked example: paid until 1 Jan 2027. Emails on 2, 4, 6, 8, 10, 12 and 14 Jan. None on 1, 3 or 16 Jan.
+
+## R19. Receipt number and check code
+Both come from the receipt's record ID, which the phone makes. So the phone can print them with no signal,
+and the server gets the same answer. Take the ID without its dashes, in capital letters.
+- Receipt number: `R-`, the first 5 characters, `-`, the next 5.
+- Check code: the last 8 characters.
+- QR code text: with no website link set, `CROPGROWTH RECEIPT <number> CODE <code>`.
+  With a link set, `<link>/check?r=<number>&c=<code>`.
+
+Worked example: ID `3f2a91bc-4d5e-4f60-8a71-9b2c3d4e5f60` gives number `R-3F2A9-1BC4D` and code `3D4E5F60`.
+The QR text is `CROPGROWTH RECEIPT R-3F2A9-1BC4D CODE 3D4E5F60`, or with the link `https://cropgrowth.app`,
+`https://cropgrowth.app/check?r=R-3F2A9-1BC4D&c=3D4E5F60`.
+
+A receipt can be edited on the phone until it has synced. After that it is fixed.
+The receipt names who handed the seed over and carries their signature.
