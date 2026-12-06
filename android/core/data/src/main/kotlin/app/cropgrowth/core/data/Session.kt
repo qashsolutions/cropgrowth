@@ -15,6 +15,8 @@ class Session(context: Context) {
     var email: String? get() = prefs.getString("email", null); set(v) = prefs.edit().putString("email", v).apply()
     var companyId: String? get() = prefs.getString("company", null); set(v) = prefs.edit().putString("company", v).apply()
     var role: String? get() = prefs.getString("role", null); set(v) = prefs.edit().putString("role", v).apply()
+    /** "Ravi Kumar · E-104": the name and employee ID the admin gave, once the person has confirmed them. */
+    var person: String? get() = prefs.getString("person", null); set(v) = prefs.edit().putString("person", v).apply()
     var lastSync: Long get() = prefs.getLong("last_sync", 0); set(v) = prefs.edit().putLong("last_sync", v).apply()
 
     /**

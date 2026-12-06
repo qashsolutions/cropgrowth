@@ -7,6 +7,8 @@ import androidx.compose.material3.Text
 import android.net.ConnectivityManager
 import android.net.Network
 import androidx.compose.runtime.Composable
+import app.cropgrowth.core.ui.SectionTitle
+import app.cropgrowth.core.data.Identity
 import app.cropgrowth.core.ui.BrandHeader
 import app.cropgrowth.core.data.Session
 import androidx.compose.runtime.DisposableEffect
@@ -90,6 +92,7 @@ fun SignInScreen(graph: AppGraph, onSignedIn: () -> Unit) {
     var sent by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var who by remember { mutableStateOf<Identity?>(null) }      // after a good code: the name to confirm
     fun run(work: suspend () -> Unit) {
         busy = true; error = null
         scope.launch {
@@ -99,23 +102,36 @@ fun SignInScreen(graph: AppGraph, onSignedIn: () -> Unit) {
     }
     Page("Sign in", top = { Brand(graph.session) }) {
         if (!graph.api.configured) ErrorLine("The app is not set up yet.")
-        TextInput("Work email", email, null, { email = it.trim() }, KeyboardType.Email, readOnly = sent)
-        if (!sent) {
-            ActionButton(if (busy) "Sending" else "Email me a code", AppIcons.Mail, { run { graph.auth.sendCode(email); sent = true } }, enabled = !busy && email.contains("@"))
-            Hint("Your admin must invite you first.")
+        val person = who
+        if (person != null) {
+            // The server has checked the code. Now the person checks the server: is this the right account?
+            SectionTitle(AppIcons.User, "Is this you?")
+            Card {
+                Text("Name: ${person.name}"); Text("Employee ID: ${person.employeeId}"); Text("Email: ${person.email}"); Text("Company: ${person.company}")
+            }
+            ActionButton("Yes, this is me", AppIcons.Check, { graph.auth.confirm(); onSignedIn(); run { graph.sync.sync() } }, enabled = !busy)
+            ActionButton("This is not me", AppIcons.Close, { graph.auth.reject(); who = null; sent = false; code = ""; error = "Signed out. Tell your admin." }, primary = false)
+            Hint("Wrong details? Tell your admin.")
         } else {
-            Hint("We sent a code. Check your email.")
-            TextInput("Code from the email", code, null, { code = it.filter(Char::isDigit) }, KeyboardType.Number)
-            ActionButton(if (busy) "Checking" else "Sign in", AppIcons.Check, {
-                run {
-                    when (graph.auth.signIn(email, code)) {
-                        SignIn.OK -> { onSignedIn(); graph.sync.sync() }
-                        SignIn.NO_INVITE -> { error = "This email has no invite."; sent = false; code = "" }
-                        SignIn.OTHER_PHONE -> { error = "This account is on another phone. Ask your admin."; sent = false; code = "" }
+            TextInput("Work email", email, null, { email = it.trim() }, KeyboardType.Email, readOnly = sent)
+            if (!sent) {
+                ActionButton(if (busy) "Sending" else "Email me a code", AppIcons.Mail, { run { graph.auth.sendCode(email); sent = true } }, enabled = !busy && email.contains("@"))
+                Hint("Use the email your admin invited.")
+            } else {
+                Hint("We sent a code. Check your email.")
+                TextInput("Code from the email", code, null, { code = it.filter(Char::isDigit) }, KeyboardType.Number)
+                ActionButton(if (busy) "Checking" else "Sign in", AppIcons.Check, {
+                    run {
+                        when (graph.auth.signIn(email, code)) {
+                            SignIn.OK -> { val p = graph.auth.pending; if (p != null) who = p else { onSignedIn(); graph.sync.sync() } }
+                            SignIn.NO_INVITE -> { error = "This email has no invite."; sent = false; code = "" }
+                            SignIn.OTHER_PHONE -> { error = "This account is on another phone. Ask your admin."; sent = false; code = "" }
+                        }
                     }
-                }
-            }, enabled = !busy && code.length >= 6)
-            ActionButton("Use another email", AppIcons.Back, { sent = false; code = ""; error = null }, primary = false)
+                }, enabled = !busy && code.length >= 6)
+                // For a typing mistake: go back and correct the address. Only the invited email will ever work.
+                ActionButton("Fix the email", AppIcons.Back, { sent = false; code = ""; error = null }, primary = false)
+            }
         }
         ErrorLine(error)
     }
@@ -151,7 +167,8 @@ fun SyncScreen(graph: AppGraph, bottomBar: @Composable () -> Unit) {
         ErrorLine(problem)
         Hint("Your work is safe on this phone. It syncs when you have signal.")
 
-        IconLine(AppIcons.User, graph.session.email.orEmpty())
+        graph.session.person?.takeIf { it.isNotBlank() }?.let { IconLine(AppIcons.User, it, bold = true) }
+        IconLine(AppIcons.Mail, graph.session.email.orEmpty())
         if (!confirm) ActionButton("Sign out", AppIcons.Out, { if (waiting > 0) confirm = true else graph.auth.signOut() }, primary = false)
         else {
             ErrorLine(if (waiting == 1) "1 item is not synced. It will be lost." else "$waiting items are not synced. They will be lost.")
@@ -234,14 +251,14 @@ fun AppNav(graph: AppGraph) {
         composable("visit/{lotId}") { e -> VisitScreen(store, e.arguments?.getString("lotId").orEmpty(), { nav.popBackStack() }) { nav.popBackStack() } }
         composable("picking/{lotId}") { e -> PickingScreen(store, e.arguments?.getString("lotId").orEmpty(), { nav.popBackStack() }) { nav.popBackStack() } }
         // Saving a receipt opens it, ready to share with the grower or organiser.
-        composable("receipt/{lotId}") { e -> ReceiptScreen(store, e.arguments?.getString("lotId").orEmpty(), { nav.popBackStack() }, officer = graph.session.email.orEmpty()) { id -> nav.popBackStack(); nav.navigate("receipt-view/$id") } }
+        composable("receipt/{lotId}") { e -> ReceiptScreen(store, e.arguments?.getString("lotId").orEmpty(), { nav.popBackStack() }, officer = graph.session.person?.takeIf { it.isNotBlank() } ?: graph.session.email.orEmpty()) { id -> nav.popBackStack(); nav.navigate("receipt-view/$id") } }
         composable("receipt-view/{id}") { e ->
             val id = e.arguments?.getString("id").orEmpty()
             ReceiptViewScreen(store, id, { nav.popBackStack() }) { nav.navigate("receipt-edit/$id") }
         }
         composable("receipt-edit/{id}") { e ->
             val id = e.arguments?.getString("id").orEmpty()
-            ReceiptScreen(store, store.get(id)?.parentId.orEmpty(), { nav.popBackStack() }, receiptId = id, officer = graph.session.email.orEmpty()) { nav.popBackStack(); nav.popBackStack(); nav.navigate("receipt-view/$id") }
+            ReceiptScreen(store, store.get(id)?.parentId.orEmpty(), { nav.popBackStack() }, receiptId = id, officer = graph.session.person?.takeIf { it.isNotBlank() } ?: graph.session.email.orEmpty()) { nav.popBackStack(); nav.popBackStack(); nav.navigate("receipt-view/$id") }
         }
         composable("lab/{lotId}") { e -> LabScreen(store, e.arguments?.getString("lotId").orEmpty(), role, { nav.popBackStack() }) { nav.popBackStack() } }
     }

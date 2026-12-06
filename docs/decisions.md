@@ -148,3 +148,15 @@
 - The lock is now required. A phone with no face, finger or PIN lock is not let in; the screen says to set one.
   This is the phone's own lock, not a passkey. Passkeys still wait for the domain.
 - `tests/sql/brand_invite_test.sql` was run: 13 of 13 as expected.
+
+## 2026-12-06: Name and employee ID with every invite
+- The admin types first name, last name and employee ID with the email. Before the invite is saved, the page reads all of it back
+  ("Check before you invite"). An employee ID can be used once per company. Migration 0034.
+- The Users page shows name and employee ID for every person and pending invite. Older users show "Not set"; the admin can add them.
+- On the phone, after a good code, the app shows "Is this you?" with the name, employee ID, email and company.
+  "Yes, this is me" opens the app. "This is not me" signs out. We show this after the code, not after the email alone:
+  showing it for any typed email would hand staff names to strangers.
+- Any email address can be invited; it need not be on the company's domain. Only the invited address can sign in.
+  "Use another email" on the phone is now "Fix the email": it is there to correct a typing mistake.
+- The receipt's "Received by" and the Sync tab now show the officer's name and employee ID.
+- `tests/sql/person_test.sql` was run: 8 of 8 as expected.
