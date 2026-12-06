@@ -7,6 +7,7 @@ error whose message lists every check as `actual (expected)`, and rolls back.
 |---|---|---|
 | `access_rules_test.sql` | Company isolation, officer scope, write-once visits | 18 |
 | `guardrails_test.sql` | One-phone rule, on-site check, sharing flags, photo storage | 22 |
+| `company_outlook_test.sql` | Overview rows: officer, organiser, area, days to harvest, progress | 3 |
 | `subscription_test.sql` | Plans and quotas, trial, grace period, reminders, storage quota, plan limits | 35 |
 | `plan_projection_test.sql` | Area, crop calendar, projection, seed balance, targets, past results, import rows | 27 |
 

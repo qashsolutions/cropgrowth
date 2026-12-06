@@ -156,3 +156,14 @@ tr:last-child td { border-bottom: 0; }
 .chart details th, .chart details td { padding: 6px 10px; }
 @media print { .chart details > * { display: revert; } .chart .tip { display: none; } }
 .chart svg { max-width: 720px; }
+
+/* ---------- Overview ---------- */
+.outlook .node { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; min-height: 32px; font: inherit; color: inherit; text-align: left; flex-wrap: wrap; }
+.outlook button.node { cursor: pointer; }
+.outlook tr.g.d0 td { background: var(--soft, #E7F0E6); }
+.outlook tr.g.d1 td { background: #F4F6F1; }
+.outlook .areacell { display: inline-flex; align-items: center; gap: 10px; min-width: 150px; }
+.outlook .areacell i { flex: 1; height: 8px; min-width: 70px; border-radius: 4px; background: #E6EAE3; overflow: hidden; }
+.outlook .areacell b { display: block; height: 100%; border-radius: 4px; background: #1F6B3A; }
+.outlook .season { display: block; width: 110px; height: 4px; margin-top: 4px; border-radius: 2px; background: #E6EAE3; overflow: hidden; }
+.outlook .season b { display: block; height: 100%; background: #257de0; }

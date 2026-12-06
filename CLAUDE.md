@@ -52,6 +52,6 @@ Log every override with who and when. Units and required flags are admin-only.
 - Reminder emails are queued but not sent: no sender is set up (needs the domain and an email service).
 - The plan-ended screens (website and phone) have been tested by rule, never seen by a real lapsed company.
 - Storage quotas (5, 25, 120 GB) rest on an estimate of 1 GB per officer per season.
-- Insights, Plan and Import pages have not been seen with real company data.
+- Insights, Plan, Import and Overview pages have not been seen with real company data.
 - Import has not been tried with a file saved by Microsoft Excel itself.
 - Stage days for the eight newer crops, and the crop and season codes, await the seed company.

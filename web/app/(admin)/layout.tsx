@@ -9,7 +9,7 @@ import { AccessContext } from '@/lib/access-context';
 import { accessNotice, allowed as planAllows, endedText } from '@/lib/plan';
 
 const MENU = [
-  ['/insights', 'Insights', 'trend'], ['/plan', 'Plan', 'target'],
+  ['/overview', 'Overview', 'chart'], ['/insights', 'Insights', 'trend'], ['/plan', 'Plan', 'target'],
   ['/users', 'Users', 'user'],
   ['/organisers', 'Organisers', 'pin'], ['/templates', 'Templates', 'list'], ['/hybrids', 'Hybrids', 'leaf'],
   ['/lots', 'Lots', 'chart'], ['/rules', 'Rules', 'rule'], ['/import', 'Import', 'up'], ['/export', 'Export', 'down'], ['/settings', 'Settings', 'gear'],

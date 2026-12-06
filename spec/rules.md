@@ -96,6 +96,12 @@ Balance = quantity received into stock (PL01) minus seed issued to lots from tha
 Worked example: 500 g in stock, lots issued 120 g and 80 g, balance 300 g. No stock figure gives no balance.
 
 
+### R13 additions. Days to harvest and progress through the season
+- Days to harvest = harvest start date minus today. Negative once harvest has started. None when day 0 is not known.
+- Progress = days since day 0, as a percent of the days from day 0 to the end of harvest, kept between 0 and 100.
+
+Worked example: tomato on day 52. Harvest starts on day 85 and ends on day 120. Days to harvest 33. Progress 43%.
+
 ### R16. Can a company use the product today?
 Each company is on one plan. Its quotas (admins, officers, photo storage, visits per officer per day,
 photos per visit, image size) are the plan's row in the `plans` table, and nowhere else.
