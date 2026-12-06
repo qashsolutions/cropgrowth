@@ -2,7 +2,9 @@ package app.cropgrowth.feature.harvest
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +44,7 @@ import java.time.format.DateTimeFormatter
 /** Everything a seed receipt says, worked out once. The screen and the PDF both draw from this. */
 class ReceiptDoc(
     val company: String, val number: String, val code: String, val rows: List<Pair<String, String>>,
-    val qr: String, val signature: String, val signedBy: String, val synced: Boolean,
+    val qr: String, val signature: String, val signedBy: String, val synced: Boolean, val logo: String = "",
 )
 
 private fun day(iso: String) = runCatching { LocalDate.parse(iso).format(DateTimeFormatter.ofPattern("d MMM yyyy")) }.getOrDefault(iso)
@@ -64,7 +66,8 @@ fun receiptDoc(store: Store, r: Record, link: String = RECEIPT_LINK): ReceiptDoc
         "Handed over by" to listOf(r["R07"], r["R08"]).filter { it.isNotBlank() }.joinToString(" · "),
         "Received by" to r["by"],
     ).filter { it.second.isNotBlank() && it.second != " kg" && it.second != "%" }
-    return ReceiptDoc(store.list(Kind.COMPANY).firstOrNull()?.get("name").orEmpty(), number, code, rows, Rules.receiptQr(number, code, link), r["R09"], r["R08"], r.synced)
+    return ReceiptDoc(store.list(Kind.COMPANY).firstOrNull()?.get("name").orEmpty(), number, code, rows, Rules.receiptQr(number, code, link), r["R09"], r["R08"], r.synced,
+        store.list(Kind.COMPANY).firstOrNull()?.get("logo").orEmpty())
 }
 
 /** The receipt as a one-page PDF, made on the phone. Kept in the app's cache and made again whenever it is shared. */
@@ -79,7 +82,13 @@ object ReceiptPdf {
         val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 1.4f; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
         val fill = Paint().apply { style = Paint.Style.FILL }
         var y = 48f
-        if (doc.company.isNotBlank()) { c.drawText(doc.company, 32f, y, text); y += 26f }
+        // The company's logo, fitted inside a 40 point square, with the name beside it.
+        val mark = doc.logo.takeIf { it.isNotBlank() }?.let { runCatching { BitmapFactory.decodeFile(it) }.getOrNull() }
+        if (mark != null) {
+            val k = 40f / maxOf(mark.width, mark.height)
+            c.drawBitmap(mark, null, RectF(32f, 24f, 32f + mark.width * k, 24f + mark.height * k), null)
+            c.drawText(doc.company, 82f, 48f, text); y = 92f
+        } else if (doc.company.isNotBlank()) { c.drawText(doc.company, 32f, y, text); y += 26f }
         c.drawText("Seed receipt", 32f, y, bold); y += 20f
         c.drawText(doc.number, 32f, y, text.apply { isFakeBoldText = true }); text.isFakeBoldText = false; y += 24f
         for ((k, v) in doc.rows) { c.drawText(k, 32f, y, mute); c.drawText(v.take(48), 130f, y, text); y += 18f }

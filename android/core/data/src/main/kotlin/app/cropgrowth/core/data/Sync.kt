@@ -216,10 +216,14 @@ class PlainSync(private val api: Api, private val store: Store, private val sess
         pullCompany()
     }
 
-    /** The company's name, printed at the top of a seed receipt. */
+    /** The company's name and logo, for the top of the sign-in and lock screens and the seed receipt. */
     private suspend fun pullCompany() {
-        for (row in api.select("companies", "select=id,name")) (row as? JsonObject)?.let { o ->
-            store.putPulled(Kind.COMPANY, o.text("id") ?: return@let, null, mapOf("name" to o.text("name").orEmpty()))
+        for (row in api.select("companies", "select=id,name,logo_path")) (row as? JsonObject)?.let { o ->
+            val name = o.text("name").orEmpty(); val path = o.text("logo_path")?.takeIf { it.isNotBlank() }
+            session.saveBrandName(name)
+            // The picture is fetched only when the admin has put up a new one. A failed fetch never stops a sync.
+            if (path != session.brandLogoPath) runCatching { session.saveLogo(path, path?.let { api.publicFile("company-logos", it) }) }
+            store.putPulled(Kind.COMPANY, o.text("id") ?: return@let, null, mapOf("name" to name, "logo" to session.brandLogo?.path.orEmpty()))
         }
     }
 

@@ -48,7 +48,12 @@ Log every override with who and when. Units and required flags are admin-only.
 ## Not verified yet
 - Passkeys on Supabase are beta. Keep sign-in behind one interface.
 - Photo sync through the sync engine is untested.
-- Requiring face or fingerprint differs by phone model.
+- Requiring face or fingerprint differs by phone model. The app now refuses a phone with no screen lock; untested on a real phone.
+- The "only invited" account check (`hook_only_invited`) does nothing until it is switched on in the Supabase
+  dashboard: Authentication, Hooks, Before User Created, Postgres function `public.hook_only_invited`.
+- A first-time officer getting a code by email has never been tried end to end.
+- No email tells an officer they were invited. The admin tells them; the officer then asks for a code in the app.
+- The company logo upload (Settings) and its download to the phone have not been tried with a real picture.
 - The Android app is tested on a simulated Android only, never on a real phone or emulator.
 - Phone sign-in needs the 6-digit code in the Supabase email template.
 - The "What is this?" help lines (`spec/help.csv`) are our own wording. The seed company has not read them.

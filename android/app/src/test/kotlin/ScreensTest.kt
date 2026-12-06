@@ -493,6 +493,18 @@ class ScreensTest {
 
     // The PDF file itself cannot be made on the simulated Android (it has no PDF engine). It needs a real phone.
 
+    @Test fun the_lock_screen_shows_the_company_and_refuses_a_phone_with_no_lock() {
+        val session = app.cropgrowth.core.data.Session(ApplicationProvider.getApplicationContext())
+        session.saveBrandName("Demo Seeds"); session.saveLogo("c1/logo-1.png", byteArrayOf(1, 2, 3))
+        var settings = 0; var tries = 0
+        show { app.cropgrowth.LockScreen(session, noLock = true, onSettings = { settings++ }) { tries++ } }
+        sees("Demo Seeds"); sees("Set a screen lock"); sees("This phone has no screen lock."); gone("Unlock")
+        tap("Open phone settings"); tap("Try again"); assertEquals(1, settings); assertEquals(1, tries)
+        session.clear()                                      // signing out keeps whose app this is
+        assertEquals("Demo Seeds", session.brandName); assertEquals("c1/logo-1.png", session.brandLogoPath); assertTrue(session.brandLogo!!.exists())
+        session.saveLogo(null, null); assertTrue(session.brandLogo == null)
+    }
+
     @Test fun lab_is_read_only_for_an_officer_and_a_form_for_an_admin() {
         seed()
         show { LabScreen(store, "l1", "officer", {}) { done++ } }

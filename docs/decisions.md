@@ -134,3 +134,17 @@
   The QR text comes from the server (`receipt_qr`, migration 0032), so the website works no rule out.
 - New libraries: ZXing core on the phone (Apache 2.0) and qrcode-generator on the website and in the demo (MIT).
 - `tests/sql/receipt_test.sql` was run: 14 of 14 as expected before the QR check was added to it; the QR function was checked on its own.
+
+## 2026-12-06: Company logo and name; who may sign in; the lock is required
+- The admin sets the company name (2 to 40 letters) and logo on the Settings page. Logo: PNG, JPG or WebP, under 500 KB,
+  each side 256 to 1024 pixels. The phone gives it a 72 dp square (fitted, never cropped) and the name two lines beside it.
+- The phone shows them at the top of the sign-in and lock screens and on the receipt PDF. It learns them at its first sync and
+  keeps them after sign-out. A brand-new install cannot know the company before the first sign-in, so it shows none until then.
+  We chose not to look a company up by email before sign-in: that would tell a stranger which company an email belongs to.
+- Logos sit in a public storage bucket (`company-logos`): a logo is not a secret. Only an owner or admin can put one up. Migration 0033.
+- Found and fixed: the phone asked for a code with "do not make an account", so a first-time invited officer could not get one.
+  The phone now lets the account be made, and the server hook `hook_only_invited` refuses any email that is not invited,
+  not already a member, and not a platform admin. The hook must be switched on once in the Supabase dashboard.
+- The lock is now required. A phone with no face, finger or PIN lock is not let in; the screen says to set one.
+  This is the phone's own lock, not a passkey. Passkeys still wait for the domain.
+- `tests/sql/brand_invite_test.sql` was run: 13 of 13 as expected.

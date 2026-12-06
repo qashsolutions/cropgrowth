@@ -1,6 +1,8 @@
 package app.cropgrowth
 
+import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.compose.setContent
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
@@ -20,6 +22,7 @@ import app.cropgrowth.core.ui.CropTheme
 class MainActivity : FragmentActivity() {
     private lateinit var graph: AppGraph
     private var unlocked by mutableStateOf(false)
+    private var noLock by mutableStateOf(false)      // the phone has no face, finger or PIN lock, so the app stays shut
     private var leftAt = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,9 +34,9 @@ class MainActivity : FragmentActivity() {
                 val planTick by graph.session.accessTick.collectAsState()
                 val ended = remember(planTick, signedIn) { graph.session.access?.let { AccessText.blocked(it.state(LotInfo.today())) } }
                 when {
-                    !signedIn -> SignInScreen(graph) { unlocked = true }     // a fresh sign-in counts as unlocked
+                    !signedIn -> SignInScreen(graph) { if (hasLock()) unlocked = true else noLock = true }     // a fresh sign-in counts as unlocked, on a phone that has a lock
                     ended != null -> AccessEndedScreen(graph, ended)
-                    !unlocked -> LockScreen(::unlock)
+                    !unlocked -> LockScreen(graph.session, noLock, { runCatching { startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) } }, ::unlock)
                     else -> AppNav(graph)
                 }
             }
@@ -55,14 +58,17 @@ class MainActivity : FragmentActivity() {
         leftAt = 0L
     }
 
+    private val allowed = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+    private fun hasLock() = BiometricManager.from(this).canAuthenticate(allowed) == BiometricManager.BIOMETRIC_SUCCESS
+
     /**
-     * Face, fingerprint or the phone's own PIN before the app opens.
-     * A phone with no screen lock at all cannot be asked, so it is let in; how strictly
-     * this can be required differs by phone model (CLAUDE.md, "Not verified yet").
+     * Face, fingerprint or the phone's own PIN before the app opens. This is required: a phone with no
+     * screen lock at all is not let in; the lock screen tells the officer to set one and try again.
+     * How each phone model reports its lock is still unverified (CLAUDE.md, "Not verified yet").
      */
     private fun unlock() {
-        val allowed = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
-        if (BiometricManager.from(this).canAuthenticate(allowed) != BiometricManager.BIOMETRIC_SUCCESS) { unlocked = true; return }
+        if (!hasLock()) { noLock = true; return }
+        noLock = false
         val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { unlocked = true }
         })

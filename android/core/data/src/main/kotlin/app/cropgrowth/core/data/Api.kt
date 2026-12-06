@@ -38,8 +38,20 @@ class Api(private val baseUrl: String, private val key: String, private val sess
     /** Real servers must be https. Plain http is accepted only for a test server on this same machine. */
     val configured get() = key.isNotBlank() && (baseUrl.startsWith("https://") || (localTestServer && baseUrl.startsWith("http://127.0.0.1")))
 
+    /** A public file, such as the company logo. Reading it needs no sign-in. */
+    suspend fun publicFile(bucket: String, path: String): ByteArray = withContext(Dispatchers.IO) {
+        http.newCall(Request.Builder().url("$baseUrl/storage/v1/object/public/$bucket/$path").build()).execute().use { r ->
+            if (!r.isSuccessful) throw ApiException("Could not load the file.", r.code)
+            r.body?.bytes() ?: ByteArray(0)
+        }
+    }
+
+    /**
+     * Asks Supabase Auth to email a 6-digit code. A first-time officer has no account yet, so one may be made here;
+     * the server's "only invited" hook refuses any email an admin has not invited (migration 0033).
+     */
     suspend fun sendCode(email: String) {
-        send("POST", "/auth/v1/otp", buildJsonObject { put("email", email); put("create_user", false) }.body(), auth = false)
+        send("POST", "/auth/v1/otp", buildJsonObject { put("email", email); put("create_user", true) }.body(), auth = false)
     }
 
     suspend fun verify(email: String, code: String) {

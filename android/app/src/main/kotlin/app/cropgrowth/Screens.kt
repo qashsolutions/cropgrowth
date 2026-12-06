@@ -7,6 +7,8 @@ import androidx.compose.material3.Text
 import android.net.ConnectivityManager
 import android.net.Network
 import androidx.compose.runtime.Composable
+import app.cropgrowth.core.ui.BrandHeader
+import app.cropgrowth.core.data.Session
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
@@ -56,11 +58,27 @@ import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 
+/** The company's logo and name, once this phone has signed in to it. Nothing on a fresh install. */
 @Composable
-fun LockScreen(onUnlock: () -> Unit) {
-    Page("Cropgrowth is locked") {
-        Hint("Use your face, finger or PIN.")
-        ActionButton("Unlock", AppIcons.Lock, onUnlock)
+fun Brand(session: Session) {
+    val tick by session.brandTick.collectAsState()
+    val name = remember(tick) { session.brandName }
+    if (!name.isNullOrBlank()) BrandHeader(name, remember(tick) { session.brandLogo })
+}
+
+/** The app opens only after a face, finger or PIN check. A phone with no screen lock is told to set one. */
+@Composable
+fun LockScreen(session: Session? = null, noLock: Boolean = false, onSettings: () -> Unit = {}, onUnlock: () -> Unit) {
+    Page(if (noLock) "Set a screen lock" else "Cropgrowth is locked", top = { session?.let { Brand(it) } }) {
+        if (noLock) {
+            IconLine(AppIcons.Alert, "This phone has no screen lock.", Palette.Warn, bold = true)
+            Hint("Add a face, finger or PIN lock first.")
+            ActionButton("Open phone settings", AppIcons.Lock, onSettings)
+            ActionButton("Try again", AppIcons.Sync, onUnlock, primary = false)
+        } else {
+            Hint("Use your face, finger or PIN.")
+            ActionButton("Unlock", AppIcons.Lock, onUnlock)
+        }
     }
 }
 
@@ -79,7 +97,7 @@ fun SignInScreen(graph: AppGraph, onSignedIn: () -> Unit) {
             busy = false
         }
     }
-    Page("Sign in") {
+    Page("Sign in", top = { Brand(graph.session) }) {
         if (!graph.api.configured) ErrorLine("The app is not set up yet.")
         TextInput("Work email", email, null, { email = it.trim() }, KeyboardType.Email, readOnly = sent)
         if (!sent) {

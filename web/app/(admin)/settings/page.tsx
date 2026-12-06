@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { LogoCard, NAME_MAX } from '@/components/LogoCard';
 import { Icon } from '@/components/Icon';
 import { PlanCard } from '@/components/PlanCard';
 import { supabase } from '@/lib/supabase';
@@ -31,7 +32,7 @@ export default function Settings() {
   const load = useCallback(async () => {
     const db = supabase();
     const [c, s, p] = await Promise.all([
-      db.from('companies').select('id,name,plan,officer_seat_limit,admin_seat_limit,area_unit,settings').maybeSingle(),
+      db.from('companies').select('id,name,logo_path,plan,officer_seat_limit,admin_seat_limit,area_unit,settings').maybeSingle(),
       db.from('sign_ins').select('id,user_id,at,ip,user_agent,device_id').order('at', { ascending: false }).limit(25),
       db.from('profiles').select('id,email'),
     ]);
@@ -63,10 +64,12 @@ export default function Settings() {
       {saved && <span className="tag" style={{ color: 'var(--grn)' }}><Icon name="check" />Saved.</span>}
 
       <PlanCard />
+      <h2><Icon name="building" size={16} />Logo and name</h2>
+      {company && <LogoCard companyId={company.id} name={company.name} path={(company as Company & { logo_path?: string | null }).logo_path ?? null} canEdit onSaved={load} />}
       <h2><Icon name="building" size={16} />Company</h2>
       <form className="card row" onSubmit={save}>
         <label style={{ flex: '2 1 260px' }}>Company name
-          <input required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+          <input required minLength={2} maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <label style={{ flex: '1 1 160px' }}>Area unit
           <select value={unit} onChange={(e) => setUnit(e.target.value)}>

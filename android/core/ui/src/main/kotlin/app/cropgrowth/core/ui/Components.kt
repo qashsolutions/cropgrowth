@@ -27,6 +27,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -43,6 +48,7 @@ fun Page(
     backLabel: String = "Back",
     subtitle: String? = null,
     bottomBar: @Composable () -> Unit = {},
+    top: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(containerColor = Palette.Bg, bottomBar = bottomBar) { inner ->
@@ -50,6 +56,7 @@ fun Page(
             Modifier.fillMaxSize().padding(inner).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            top()
             if (onBack != null) TextButton(onClick = onBack) { Icon(AppIcons.Back, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(backLabel) }
             Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             if (subtitle != null) IconLine(AppIcons.User, subtitle)
@@ -109,3 +116,16 @@ fun RowCard(title: String, line1: Pair<ImageVector, String>? = null, line2: Pair
 
 @Composable
 fun ErrorLine(text: String?) { if (!text.isNullOrBlank()) IconLine(AppIcons.Alert, text, Palette.Warn, bold = true) }
+
+/**
+ * The company's logo and name at the top of a screen. The space is fixed: a 72 dp square for the logo
+ * (the picture is fitted inside it, never cropped or stretched) and up to two lines for the name.
+ */
+@Composable
+fun BrandHeader(name: String, logo: java.io.File?) {
+    val picture = remember(logo?.path, logo?.lastModified()) { logo?.let { runCatching { BitmapFactory.decodeFile(it.path)?.asImageBitmap() }.getOrNull() } }
+    Row(Modifier.fillMaxWidth().heightIn(min = 72.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (picture != null) Image(picture, "$name logo", Modifier.size(72.dp), contentScale = ContentScale.Fit)
+        Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
