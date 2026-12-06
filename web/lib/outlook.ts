@@ -42,6 +42,7 @@ export function harvestText(d: number | null): string {
 const sum = (xs: (number | null)[]) => xs.reduce<number>((a, b) => a + (Number(b) || 0), 0);
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+const HARVESTING = 99998, UNPLANTED = 99999;
 type Node = { key: string; name: string; lots: OutLot[]; area: number; dayMax: number; harvestMin: number };
 function order(a: Node, b: Node, by: SortBy): number {
   if (by === 'name') return a.name.localeCompare(b.name);
@@ -51,7 +52,9 @@ function order(a: Node, b: Node, by: SortBy): number {
 }
 function node(key: string, name: string, lots: OutLot[]): Node {
   const days = lots.map((l) => l.day_no).filter((d): d is number => d !== null), harvest = lots.map((l) => l.days_to_harvest).filter((d): d is number => d !== null);
-  return { key, name, lots, area: sum(lots.map((l) => l.area)), dayMax: days.length ? Math.max(...days) : -1, harvestMin: harvest.length ? Math.min(...harvest) : 99999 };
+  // Nearest harvest still to come. Groups that are only harvesting sort after those, and unplanted ones last.
+  const ahead = harvest.filter((d) => d >= 0);
+  return { key, name, lots, area: sum(lots.map((l) => l.area)), dayMax: days.length ? Math.max(...days) : -1, harvestMin: ahead.length ? Math.min(...ahead) : harvest.length ? HARVESTING : UNPLANTED };
 }
 
 export function groupTotals(lots: OutLot[], level: Level, cropLabel: (c: string) => string): { label: string; area: number; lots: number }[] {
@@ -68,7 +71,7 @@ export function buildRows(all: OutLot[], o: { first: Level; sortBy: SortBy; quer
       for (const n of lots.map((l) => node(`${prefix}\u001f${l.id}`, l.lot_code, [l])).sort((a, b) => order(a, b, o.sortBy))) {
         const l = n.lots[0];
         rows.push({ key: n.key, depth, isGroup: false, level: 'Lot', label: l.lot_code, sub: `${o.cropLabel(l.crop)} · ${l.hybrid} · ${l.plot}`, lots: 1, growers: 1, area: round2(Number(l.area) || 0), share: 0,
-          stage: stageLabel(l.stage), day: l.day_no === null ? 'Not planted' : `Day ${l.day_no}`, harvest: harvestText(l.days_to_harvest), soon: l.days_to_harvest !== null && l.days_to_harvest <= 14, progress: l.progress_pct, open: false });
+          stage: stageLabel(l.stage), day: l.day_no === null ? 'Not planted' : `Day ${l.day_no}`, harvest: harvestText(l.days_to_harvest), soon: l.days_to_harvest !== null && l.days_to_harvest >= 0 && l.days_to_harvest <= 14, progress: l.progress_pct, open: false });
       }
       return;
     }
@@ -85,7 +88,7 @@ export function buildRows(all: OutLot[], o: { first: Level; sortBy: SortBy; quer
         lots: n.lots.length, growers: new Set(n.lots.map((l) => `${l.grower}|${l.village}`)).size, area: round2(n.area), share: most > 0 ? Math.round(n.area * 100 / most) : 0,
         stage: [...stages.entries()].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([s, c]) => `${c} ${s}`).join(', '),
         day: !days.length ? 'Not planted' : Math.min(...days) === Math.max(...days) ? `Day ${days[0]}` : `Day ${Math.min(...days)} to ${Math.max(...days)}`,
-        harvest: n.harvestMin === 99999 ? 'Not planted' : harvestText(n.harvestMin), soon: n.harvestMin <= 14, progress: null, open });
+        harvest: n.harvestMin === UNPLANTED ? 'Not planted' : n.harvestMin === HARVESTING ? 'Harvesting' : `Next ${harvestText(n.harvestMin).toLowerCase()}`, soon: n.harvestMin <= 14, progress: null, open });
       if (open) walk(n.lots, depth + 1, n.key);
     }
   };
