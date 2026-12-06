@@ -188,3 +188,12 @@
 - Not a push notification: it arrives at the next sync. A push would need Firebase Cloud Messaging (a Google account,
   a key kept as a server secret, and a small server function). Not set up; waiting on the product owner.
 - `tests/sql/asks_test.sql` was run: 11 of 11 as expected. The real app and website screens are not built yet; the demo shows the flow.
+
+## 2026-12-06: Prices per user per season, and a Team plan
+- The product owner set US$50 per user (admin or officer) per season, two seasons a year. Prices stay in rupees in `plans`,
+  converted at about ₹94.85 to US$1 on 6 Dec 2026 and rounded to the nearest ₹1,000 (migration 0038):
+  Seasonal 1+3, one season ₹19,000 · Team 1+5, one year ₹57,000 (new) · Starter 1+10, one year ₹1,04,000 · Growth 2+50, one year ₹4,93,000.
+- Starter goes down from ₹1,20,000; Seasonal and Growth go up. Enterprise stays "talk to us".
+- Team gets 15 GB, on the same estimate of about 1 GB per officer per season. A new FAQ explains it.
+- Plan notes no longer carry a price, so a price change is one number per plan.
+- The Founders offer (50% off Growth) follows the new Growth price automatically.
