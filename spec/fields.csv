@@ -115,6 +115,7 @@ H02,harvest,Picking number,int,counts up per lot,Auto,all
 H03,harvest,Fruit weight kg,number,>0,M,all
 H04,harvest,Tagged fruit only,bool,,M,all
 H05,harvest,Fruit quality,enum,Good|Fair|Poor,O,all
+H06,harvest,Remarks,text,,O,all
 R01,receipt,Seed weight received kg,number,>0,M,all
 R02,receipt,Moisture %,number,0-100,M,all
 R03,receipt,Receipt date,date,,M,all

@@ -35,7 +35,7 @@ private val TABLES = mapOf(
     Kind.PLOT to Table("plots", "grower_id", "created_by", listOf("P01" to "name", "lat" to "pin_lat", "lng" to "pin_lng", "acc" to "pin_accuracy_m", "P03" to "area", "P04" to "soil", "P05" to "irrigation", "P06" to "previous_crop", "photo_path" to "photo_path")),
     Kind.LOT to Table("lots", "plot_id", "created_by", listOf("C04" to "hybrid_id", "C11" to "lot_code", "C01" to "season", "C02" to "year", "C05" to "female_parent_lot_id", "C06" to "male_parent_lot_id", "C07" to "female_seed_g", "C08" to "male_seed_g", "C09" to "contracted_area", "C10" to "expected_yield_kg", "C12" to "seed_issued_on", "day0" to "day0", "sample_plants" to "sample_plants", "status" to "status")),
     Kind.NOTE to Table("notes", "visit_id", null, listOf("CN01" to "category", "CN02" to "body")),
-    Kind.PICKING to Table("pickings", "lot_id", "created_by", listOf("H02" to "picking_no", "H01" to "picked_on", "H03" to "fruit_kg", "H04" to "tagged_only", "H05" to "quality")),
+    Kind.PICKING to Table("pickings", "lot_id", "created_by", listOf("H02" to "picking_no", "H01" to "picked_on", "H03" to "fruit_kg", "H04" to "tagged_only", "H05" to "quality", "H06" to "remarks")),
     Kind.RECEIPT to Table("seed_receipts", "lot_id", "created_by", listOf("R06" to "received_at", "R03" to "received_on", "R01" to "seed_kg", "R02" to "moisture_pct", "R04" to "method", "R05" to "ferment_hours")),
     Kind.LAB to Table("lab_results", "lot_id", "created_by", listOf("L01" to "germination_pct", "L02" to "purity_pct", "L03" to "result", "L04" to "tested_on", "L05" to "remarks")),
 )

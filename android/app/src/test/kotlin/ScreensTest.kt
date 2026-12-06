@@ -380,6 +380,15 @@ class ScreensTest {
         assertEquals("1", store.list(Kind.PICKING).single()["H02"]); assertEquals("harvested", store.get("l1")!!["status"])
     }
 
+    @Test fun picking_date_starts_as_today_and_a_remark_is_kept() {
+        seed()
+        show { PickingScreen(store, "l1", {}) { done++ } }
+        sees("Remarks · optional")
+        type("Fruit weight kg", "30"); tap("Yes"); type("Remarks · optional", "Rain last night. Fruit wet."); tap("Save picking")
+        val saved = store.list(Kind.PICKING).single()
+        assertEquals(app.cropgrowth.core.data.LotInfo.today().toString(), saved["H01"]); assertEquals("Rain last night. Fruit wet.", saved["H06"])
+    }
+
     @Test fun receipt_refuses_impossible_moisture_and_saves_a_good_one() {
         seed()
         store.put(Kind.VISIT, "v0", "l1", mapOf("V01" to Instant.now().toString(), "V03" to "preharvest", "V05" to "Good", "PH02" to "24"))
