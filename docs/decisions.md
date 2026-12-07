@@ -215,3 +215,8 @@
   the price per officer, the percent less than the smallest plan, and what each added officer costs, with no price typed into the page.
 - Each card shows "₹X per officer a year, N% less". A table under the cards compares all plans.
 - The page no longer mentions paying for a season. The Founders card is unchanged, pending a decision.
+
+## Pricing page is one slider (2026-12-06)
+The six plan cards and the per-officer table became one slider. The buyer picks a team size;
+the page shows the smallest plan that fits. The admin line stays the same; officer rate, saving and
+storage follow the plan. "16+" shows Enterprise. All figures still come from the `plans` table.
