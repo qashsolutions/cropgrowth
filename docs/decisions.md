@@ -220,3 +220,6 @@
 The six plan cards and the per-officer table became one slider. The buyer picks a team size;
 the page shows the smallest plan that fits. The admin line stays the same; officer rate, saving and
 storage follow the plan. "16+" shows Enterprise. All figures still come from the `plans` table.
+
+## Founders offer removed (2026-12-06)
+The Founders card is gone from the pricing section. Its help question is unpublished (migration 0041), not deleted.
