@@ -32,7 +32,7 @@ export function Plans() {
           <span className="pz-label">How many field officers?</span>
           <div className="pz-count">
             <button type="button" className="pz-step" aria-label="One fewer officer" onClick={() => set(count - 1)} disabled={count <= 1}><Icon name="minus" size={18} /></button>
-            <output className="pz-num" aria-live="polite">{fit ? count : `${most}+`}</output>
+            <output className="pz-num" aria-live="polite">{fit ? count : `${most + 1}+`}</output>
             <button type="button" className="pz-step" aria-label="One more officer" onClick={() => set(count + 1)} disabled={count >= max}><Icon name="plus" size={18} /></button>
           </div>
         </div>
@@ -43,9 +43,17 @@ export function Plans() {
             <button type="button" key={x.plan.key} tabIndex={-1} onClick={() => set(x.plan.officer_seats)} className={fit?.plan.key === x.plan.key ? 'on' : ''}
               style={{ left: `${((x.plan.officer_seats - 1) / Math.max(1, max - 1)) * 100}%` }}>{x.plan.officer_seats}</button>
           ))}
-          {custom && <button type="button" tabIndex={-1} onClick={() => set(max)} className={!fit ? 'on' : ''} style={{ left: '100%' }}>{most}+</button>}
+          {custom && <button type="button" tabIndex={-1} onClick={() => set(max)} className={!fit ? 'on' : ''} style={{ left: '100%' }}>{most + 1}+</button>}
         </div>
 
+        {!fit && (
+          <div className="pz-team">
+            <div className="pz-row">
+              <span className="pz-who admin"><Icon name="building" size={18} /></span>
+              <span><strong>{most + 1} or more officers</strong><span className="hint"> · we set seats and storage with you</span></span>
+            </div>
+          </div>
+        )}
         {fit && (
           <div className="pz-team">
             <div className="pz-row">
