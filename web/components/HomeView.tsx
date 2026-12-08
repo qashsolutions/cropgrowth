@@ -157,8 +157,8 @@ function Band({ F, unit, lot, needCount, quiet }: { F: Facts; unit: string; lot:
       <div className={`hm-tile${needCount ? ' warn' : ''}`}>
         <span className="hm-lab"><Icon name="alert" size={16} />Needs you</span>
         <span className="hm-big" style={{ color: needCount ? RED : GREEN }}>{needCount}</span>
-        <span className="hint">{F.late} late · {many(F.asks, 'note', 'notes')} · {many(F.flags, 'flag', 'flags')}</span>
-        <span className="hint">{many(F.away7, 'check-in', 'check-ins')} away from plot{quiet ? ` · ${many(quiet, 'officer', 'officers')} not synced` : ''}</span>
+        <span className="hint">{F.late} late · {many(F.asks, 'note', 'notes')}</span>
+        <span className="hint">{[F.flags ? many(F.flags, 'flag', 'flags') : '', F.away7 ? `${many(F.away7, 'check-in', 'check-ins')} away` : '', quiet ? `${many(quiet, 'officer', 'officers')} not synced` : ''].filter(Boolean).join(' · ')}</span>
       </div>
     </div>
   );

@@ -119,8 +119,10 @@ const count = <T,>(xs: T[], f: (x: T) => string) => new Set(xs.map(f).filter(Boo
 
 // Sample rows, used only while a company has no lots, so the page can be seen. Shown with a "Sample data" label.
 // The same people and places as the click-through demo.
+// The demo's four quality checks, rated Good, Fair or Poor in a fixed pattern, scored 100, 50 or 0.
+const demoScore = (j: number) => Math.round([0, 1, 2, 3].reduce((a, n) => { const r = (j * 7 + n * 3) % 10; return a + (r < 6 ? 100 : r < 9 ? 50 : 0); }, 0) / 4);
 export function sampleLots(): TreeLot[] {
-  const officers = [['o1', 'Ravi Kumar', 'Tamil Nadu', 2], ['o2', 'Meena Patil', 'Maharashtra', 1], ['o3', 'Suresh Gowda', 'Karnataka', 80], ['o4', 'Lakshmi Reddy', 'Andhra Pradesh', 5]] as const;
+  const officers = [['o1', 'Ravi Kumar', 'Tamil Nadu', 2], ['o2', 'Meena Patil', 'Maharashtra', 1], ['o3', 'Suresh Gowda', 'Karnataka', 72], ['o4', 'Lakshmi Reddy', 'Andhra Pradesh', 5]] as const;
   const orgs = [['g1', 'o1', 'S. Murugan', 'Avinashi'], ['g2', 'o1', 'K. Selvi', 'Hosur'], ['g3', 'o2', 'V. Jadhav', 'Jalna'], ['g4', 'o2', 'A. Shinde', 'Nashik'], ['g5', 'o3', 'B. Naik', 'Haveri'], ['g6', 'o3', 'M. Hegde', 'Kolar'], ['g7', 'o4', 'P. Naidu', 'Kurnool'], ['g8', 'o4', 'S. Rao', 'Guntur']] as const;
   const names = ['R. Selvam', 'N. Manjunath', 'T. Arumugam', 'D. Pawar', 'S. Kale', 'G. More', 'H. Patil', 'C. Gowda', 'Y. Shetty', 'L. Basavaraj', 'J. Reddy', 'K. Rao', 'M. Babu', 'V. Prasad', 'E. Raju', 'A. Devi', 'P. Kannan', 'B. Lokesh', 'U. Deshmukh', 'O. Yadav'];
   const crops = ['tomato', 'chilli', 'okra', 'watermelon', 'cucumber'], stages = ['nursery', 'vegetative', 'crossing', 'preharvest', 'harvest', 'past harvest'];
@@ -135,8 +137,8 @@ export function sampleLots(): TreeLot[] {
         area, area_unit: 'acre', stage: stages[st], day_no: 10 + st * 18, days_late: st < 5 && i % 5 === 0 ? (i % 3) + 2 : 0,
         days_to_harvest: st < 4 ? (4 - st) * 18 - (i % 10) : st === 4 ? -3 : -20, progress_pct: Math.min(100, st * 20), last_visit: null, next_due: null,
         target_kg: target, received_kg: st === 5 ? target * (0.7 + (i % 4) * 0.1) : st === 4 ? target * 0.3 : 0,
-        quality: st >= 4 ? 60 + (i * 7) % 40 : null, pickings: st >= 4 ? 2 + (i % 3) : 0, visits_7d: visits, on_site_7d: visits - (i === 7 ? 1 : 0),
-        open_flags: i % 7 === 3 ? 1 : 0, open_asks: i === 4 ? 1 : 0, last_sync: new Date(Date.now() - o[3] * 3600000).toISOString(),
+        quality: st >= 4 ? demoScore(out.length) : null, pickings: st >= 4 ? 2 + (i % 3) : 0, visits_7d: visits, on_site_7d: visits,
+        open_flags: 0, open_asks: out.length === 4 || out.length === 12 ? 1 : 0, last_sync: new Date(Date.now() - o[3] * 3600000).toISOString(),
       });
     }
   });
