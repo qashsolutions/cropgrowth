@@ -77,6 +77,7 @@ Log every override with who and when. Units and required flags are admin-only.
 - Storage quotas (8 to 32 GB on the public plans) rest on an estimate of 1 GB per officer per season.
 - Field work is refused from any phone but the one bound to the account. Older app builds that do not send the
   phone ID can no longer sync visits, pickings or receipts. Untested on a real phone.
-- Insights, Plan, Import and Overview pages have not been seen with real company data.
+- Insights, Plan, Import, Overview and Home pages have not been seen with real company data. Home has been seen with its sample rows only.
+- Amounts due to growers and organisers (pay rates, quality steps) exist only in the click-through demo. There is no server table or rule yet.
 - Import has not been tried with a file saved by Microsoft Excel itself.
 - Stage days for the eight newer crops, and the crop and season codes, await the seed company.

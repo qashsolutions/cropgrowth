@@ -223,3 +223,12 @@ storage follow the plan. "16+" shows Enterprise. All figures still come from the
 
 ## Founders offer removed (2026-12-06)
 The Founders card is gone from the pricing section. Its help question is unpublished (migration 0041), not deleted.
+
+## Admin Home page with drill-down (2026-12-08)
+New first page for admins: `/home`. Five pictures on top (season by stage, visits on time, seed received,
+quality, needs you), then one level at a time: company, state, field officer, organiser, grower, lot.
+Click (or double-click) a card to open it; the trail at the top goes back. The same five pictures show at every level.
+Rows come from a new server function `company_tree()` (migration 0042, security invoker, so row rules apply;
+an officer gets no rows). Tested in `tests/sql/company_tree_test.sql` (10 checks). The page only counts and adds up.
+While a company has no lots, the page shows sample rows with a "Sample data" label. They match the click-through demo.
+Sign-in links now land on Home. Overview stays for the table view and Excel.

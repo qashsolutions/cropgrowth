@@ -8,7 +8,7 @@ export type Access = { email: string; role: string; superadmin: boolean; plan: P
 export async function sendSignInLink(email: string) {
   const { error } = await supabase().auth.signInWithOtp({
     email: email.trim().toLowerCase(),
-    options: { emailRedirectTo: `${window.location.origin}/users` },
+    options: { emailRedirectTo: `${window.location.origin}/home` },
   });
   return error ? error.message : null;
 }
