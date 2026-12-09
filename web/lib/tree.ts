@@ -9,6 +9,7 @@ export type TreeLot = {
   days_to_harvest: number | null; progress_pct: number | null; last_visit: string | null; next_due: string | null;
   target_kg: number | null; received_kg: number; quality: number | null; pickings: number;
   visits_7d: number; on_site_7d: number; open_flags: number; open_asks: number; last_sync: string | null;
+  pin_lat?: number | null; pin_lng?: number | null; // from lot_pins(): the plot's saved GPS point
 };
 
 export type Kind = 'company' | 'state' | 'officer' | 'organiser' | 'grower' | 'lot';
@@ -121,6 +122,8 @@ const count = <T,>(xs: T[], f: (x: T) => string) => new Set(xs.map(f).filter(Boo
 // The same people and places as the click-through demo.
 // The demo's four quality checks, rated Good, Fair or Poor in a fixed pattern, scored 100, 50 or 0.
 const demoScore = (j: number) => Math.round([0, 1, 2, 3].reduce((a, n) => { const r = (j * 7 + n * 3) % 10; return a + (r < 6 ? 100 : r < 9 ? 50 : 0); }, 0) / 4);
+// Sample villages, at their town centres (approximate).
+const PLACE: Record<string, [number, number]> = { Avinashi: [77.27, 11.19], Hosur: [77.83, 12.74], Jalna: [75.89, 19.84], Nashik: [73.79, 20.0], Haveri: [75.4, 14.79], Kolar: [78.13, 13.14], Kurnool: [78.04, 15.83], Guntur: [80.44, 16.31] };
 export function sampleLots(): TreeLot[] {
   const officers = [['o1', 'Ravi Kumar', 'Tamil Nadu', 2], ['o2', 'Meena Patil', 'Maharashtra', 1], ['o3', 'Suresh Gowda', 'Karnataka', 72], ['o4', 'Lakshmi Reddy', 'Andhra Pradesh', 5]] as const;
   const orgs = [['g1', 'o1', 'S. Murugan', 'Avinashi'], ['g2', 'o1', 'K. Selvi', 'Hosur'], ['g3', 'o2', 'V. Jadhav', 'Jalna'], ['g4', 'o2', 'A. Shinde', 'Nashik'], ['g5', 'o3', 'B. Naik', 'Haveri'], ['g6', 'o3', 'M. Hegde', 'Kolar'], ['g7', 'o4', 'P. Naidu', 'Kurnool'], ['g8', 'o4', 'S. Rao', 'Guntur']] as const;
@@ -138,6 +141,7 @@ export function sampleLots(): TreeLot[] {
         days_to_harvest: st < 4 ? (4 - st) * 18 - (i % 10) : st === 4 ? -3 : -20, progress_pct: Math.min(100, st * 20), last_visit: null, next_due: null,
         target_kg: target, received_kg: st === 5 ? target * (0.7 + (i % 4) * 0.1) : st === 4 ? target * 0.3 : 0,
         quality: st >= 4 ? demoScore(out.length) : null, pickings: st >= 4 ? 2 + (i % 3) : 0, visits_7d: visits, on_site_7d: visits,
+        pin_lng: PLACE[g[3]][0] + 0.45 * Math.cos(out.length * 2.4), pin_lat: PLACE[g[3]][1] + 0.45 * Math.sin(out.length * 2.4),
         open_flags: 0, open_asks: out.length === 4 || out.length === 12 ? 1 : 0, last_sync: new Date(Date.now() - o[3] * 3600000).toISOString(),
       });
     }

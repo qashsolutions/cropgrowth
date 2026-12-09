@@ -232,3 +232,11 @@ Rows come from a new server function `company_tree()` (migration 0042, security 
 an officer gets no rows). Tested in `tests/sql/company_tree_test.sql` (10 checks). The page only counts and adds up.
 While a company has no lots, the page shows sample rows with a "Sample data" label. They match the click-through demo.
 Sign-in links now land on Home. Overview stays for the table view and Excel.
+
+## Map on the admin Home page (2026-12-08)
+Home now shows a map of India above the cards, and on each lot. One pin per lot, at the plot's saved GPS point
+(new server function `lot_pins()`, migration 0043, built on `company_tree()` so the same people see the same rows;
+3 more checks in `tests/sql/company_tree_test.sql`). Green with a tick: all fine. Red with "!": a late visit, an open
+note or flag, or a check-in away from the plot. The map zooms to the pins of the level you are on; a small India
+locator shows where. Click a pin to open its lot. Borders: DataMeet India maps (CC BY 4.0), simplified, in
+`web/public/maps/india.json`. No map service or key is used. The click-through demo's Today map uses the same file.

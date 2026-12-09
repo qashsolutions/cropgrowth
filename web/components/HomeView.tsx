@@ -1,8 +1,11 @@
 'use client';
+import type React from 'react';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Icon } from '@/components/Icon';
 import { fmt } from '@/components/Bars';
+import { IndiaMap } from '@/components/IndiaMap';
+import { pathTo } from '@/lib/tree';
 import {
   cropName, facts, kids, KIDS_LABEL, KIND_LABEL, lotsUnder, needs, sampleLots, STAGE_COLOUR, STAGE_NAME, STAGE_ORDER, title,
   type Facts, type Need, type Step, type TreeLot,
@@ -65,9 +68,10 @@ export function HomeView({ rows, company, state }: { rows: TreeLot[]; company: s
         </div>
       )}
 
-      {here.kind === 'lot' && lots[0] ? <LotDetail l={lots[0]} /> : (
+      {here.kind === 'lot' && lots[0] ? <LotDetail l={lots[0]} map={<IndiaMap lots={lots} onOpen={() => undefined} />} /> : (
         <div className="hm-body">
           <section className="hm-kids" aria-label={KIDS_LABEL[here.kind]}>
+            <IndiaMap lots={lots} onOpen={(l) => go(pathTo(l))} />
             <div className="hm-kids-head">
               <h2>{KIDS_LABEL[here.kind]} <span className="hint">({list.length})</span></h2>
               <input type="search" aria-label="Find in this list" placeholder="Find a name" value={q} maxLength={60} onChange={(e) => setQ(e.target.value)} />
@@ -182,12 +186,13 @@ function StepStrip({ stage }: { stage: string }) {
   );
 }
 
-function LotDetail({ l }: { l: TreeLot }) {
+function LotDetail({ l, map }: { l: TreeLot; map: React.ReactNode }) {
   const row = (icon: string, label: string, value: string, colour?: string) => (
     <div className="hm-row"><span><Icon name={icon} size={16} />{label}</span><strong style={colour ? { color: colour } : undefined}>{value}</strong></div>
   );
   return (
     <div className="hm-body">
+      <div className="hm-kids">
       <section className="card hm-lot">
         <h2>This lot</h2>
         {row('leaf', 'Crop', `${cropName(l.crop)} · ${l.hybrid}`)}
@@ -201,7 +206,10 @@ function LotDetail({ l }: { l: TreeLot }) {
         {row('check', 'Quality', l.quality === null ? 'Not rated yet' : `${l.quality} of 100, ${l.pickings} pickings`, qColour(l.quality))}
         {row('flag', 'Open flags', String(l.open_flags), l.open_flags ? AMBER : undefined)}
         {row('mail', 'Notes with no reply', String(l.open_asks), l.open_asks ? RED : undefined)}
+        {row('pin', 'Plot pin', l.pin_lat != null && l.pin_lng != null ? `${Number(l.pin_lat).toFixed(4)}, ${Number(l.pin_lng).toFixed(4)}` : 'Not set')}
       </section>
+      {map}
+      </div>
       <aside className="card hm-needs">
         <h2><Icon name="list" />More on this lot</h2>
         <Link className="btn ghost" href="/lots" style={{ textDecoration: 'none' }}><Icon name="chart" />Visits and photos</Link>

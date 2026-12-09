@@ -35,11 +35,13 @@ begin
   r := r || 'tree=' || x.state || '/' || x.officer || '/' || x.organiser || '/' || x.grower || '/' || x.lot_code || ' (TN/Ravi Kumar/S Murugan/R Selvam/T26-0001); ';
   r := r || 'ids_match=' || (x.officer_id = o1 and x.organiser_id = og and x.grower_id = g1) || ' (true); ';
   r := r || 'visits_7d=' || x.visits_7d || '/' || x.on_site_7d || ' (2/1); quality=' || coalesce(x.quality::text,'null') || ' (100); pickings=' || x.pickings || ' (2); open_asks=' || x.open_asks || ' (1); ';
+  r := r || 'pin=' || (select pin_lat || ',' || pin_lng from lot_pins() where id = l1) || ' (11,77); pins=' || (select count(*) from lot_pins()) || ' (2); ';
   select * into x from company_tree() where id = l2;
   r := r || 'no_organiser=' || x.organiser || ' (No organiser); no_quality=' || coalesce(x.quality::text,'null') || ' (null); ';
   perform set_config('request.jwt.claims', json_build_object('sub',o1,'role','authenticated')::text, true);
   -- The admin views it is built on return nothing to an officer, so an officer sees no rows here at all.
   r := r || 'officer_sees=' || coalesce((select string_agg(lot_code, ',') from company_tree()), 'none') || ' (none); ';
+  r := r || 'officer_pins=' || (select count(*) from lot_pins()) || ' (0); ';
   perform set_config('request.jwt.claims', json_build_object('sub',x1,'role','authenticated')::text, true);
   select count(*) into n from company_tree(); r := r || 'other_company=' || n || ' (0); ';
   execute 'reset role';

@@ -14,8 +14,14 @@ export default function Home() {
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
 
   useEffect(() => {
-    fetchAll<TreeLot>((a, b) => supabase().rpc('company_tree').order('id').range(a, b)).then(({ data, error }) => {
-      setRows(data); setState(error ? 'failed' : 'ready');
+    type Pin = { id: string; pin_lat: number; pin_lng: number };
+    Promise.all([
+      fetchAll<TreeLot>((a, b) => supabase().rpc('company_tree').order('id').range(a, b)),
+      fetchAll<Pin>((a, b) => supabase().rpc('lot_pins').order('id').range(a, b)),
+    ]).then(([tree, pins]) => {
+      const at = new Map(pins.data.map((p) => [p.id, p]));
+      setRows(tree.data.map((l) => ({ ...l, pin_lat: at.get(l.id)?.pin_lat ?? null, pin_lng: at.get(l.id)?.pin_lng ?? null })));
+      setState(tree.error ? 'failed' : 'ready');
     });
     supabase().rpc('my_brand').then(({ data }) => { const b = Array.isArray(data) ? data[0] : data; if (b?.name) setCompany(b.name); });
   }, []);

@@ -283,3 +283,15 @@ tr:last-child td { border-bottom: 0; }
 .hm-key > span:not(.hm-lab) { display: inline-flex; align-items: center; gap: 6px; }
 .hm-key i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
 @media (max-width: 560px) { .hm-band { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .hm-tile { padding: 12px; } .hm-big { font-size: 22px; } .hm-ring svg { width: 44px; height: 44px; } .hm-kids-head input { width: 100%; } }
+.hm-map { display: flex; flex-direction: column; gap: 10px; }
+.hm-map-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hm-map-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
+.hm-map-key { display: flex; gap: 8px; flex-wrap: wrap; }
+.hm-map-box { position: relative; }
+.hm-map-box > svg:first-child { width: 100%; height: auto; display: block; border-radius: 10px; background: #F3F6F1; }
+.hm-map-inset { position: absolute; top: 10px; right: 10px; width: 92px; height: auto; background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 8px; padding: 4px; }
+.hm-map-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 6px; background: #fff; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); }
+.hm-pin { cursor: pointer; outline: none; }
+.hm-pin:hover path:first-of-type, .hm-pin:focus-visible path:first-of-type { filter: brightness(1.15); }
+.hm-pin:focus-visible ellipse { fill: #1F6B3A; fill-opacity: .5; }
+@media (max-width: 560px) { .hm-map-inset { width: 64px; } }

@@ -80,4 +80,6 @@ Log every override with who and when. Units and required flags are admin-only.
 - Insights, Plan, Import, Overview and Home pages have not been seen with real company data. Home has been seen with its sample rows only.
 - Amounts due to growers and organisers (pay rates, quality steps) exist only in the click-through demo. There is no server table or rule yet.
 - Import has not been tried with a file saved by Microsoft Excel itself.
+- The Home map's state borders (DataMeet India) are from before 2019, and its India outline has not been checked
+  against the Survey of India's official boundary. Check both before showing the map to customers.
 - Stage days for the eight newer crops, and the crop and season codes, await the seed company.
